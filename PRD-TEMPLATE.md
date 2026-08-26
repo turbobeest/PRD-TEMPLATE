@@ -1,14 +1,15 @@
 ---
 id: knowledge.reference.prd-template-v3
 type: reference
-title: "PRD Template (v3.1 — architect-audit + Linear decomposition conformant)"
-description: "Canonical PRD template the architect's audit step validates against. v3.1 preserves the v3 audit contract (14 numbered sections + 3 required diagrams) and adds lifecycle metadata, brownfield context, traceability, executable verification, rollout/rollback, and a Linear decomposition contract for producing focused SDD/TDD implementation tickets."
+title: "PRD Template (v3.2 — architect-audit + Linear decomposition + harness execution)"
+description: "Canonical PRD template the architect's audit step validates against. v3.2 preserves the v3 audit contract (14 numbered sections + 3 required diagrams) and v3.1 Linear decomposition, and adds per-ticket harness/model/skill/prompt assignment plus a results-proven evidence bar portable across Grok Build, Claude Code, Codex, and Cursor."
 provenance: dsf-authored/corpus/knowledge/PRD-TEMPLATE.md
 last_verified_against:
   claude-code: 2026-05-28
   architect-audit-prompt: 2026-05-28
   codex: 2026-08-26
   gpt-5.6: 2026-08-26
+  grok-build: 2026-08-26
   linear: 2026-08-26
 applies_to_directions: [greenfield, brownfield, missions]
 applies_to_postures: [dark, dim, bright]
@@ -32,15 +33,17 @@ reference:
     - linear-ticket-decomposition
     - requirement-test-traceability
     - executable-verification-contract
+    - harness-execution-assignment
+    - results-proven-analysis
 ---
 
-# Product Requirements Document (PRD) — Template v3.1
+# Product Requirements Document (PRD) — Template v3.2
 
 > **The architect's audit step is the first gate every PRD passes through.** It scores against the manifesto v0.6 §07 PRD-TEMPLATE contract: 14 numbered sections, three required diagrams, and per-FR acceptance criteria + budgets + security + observability. A PRD that conforms to this template returns audit verdict `clean`. A PRD that omits sections returns `guided` with a `gaps` list. A PRD that isn't recognisably a PRD draft returns `pause`.
 >
 > This template is canonical. The section IDs (`01-vision`, `02-stakeholders`, …, `14-out-of-scope`) are the exact strings the audit emits in its `gaps[].section_id` field. Keep them. The diagram names (`architecture`, `data-flow`, `integration-surface`) are likewise the exact strings the audit emits in `diagrams_missing[]`.
 >
-> **Audit-clean and ticket-ready are different gates.** Sections §00–§14 preserve the v3 architect-audit contract. This PRD is the authoritative specification corpus used to generate carefully scoped Linear issues; it is not intended to be handed wholesale to an implementation model. Appendix B defines the decomposition contract. Each approved issue follows `LINEAR-TICKET-TEMPLATE.md` and carries the focused SDD, TDD, acceptance, and evidence contract for one reviewable outcome.
+> **Audit-clean and ticket-ready are different gates.** Sections §00–§14 preserve the v3 architect-audit contract. This PRD is the authoritative specification corpus used to generate carefully scoped Linear issues; it is not intended to be handed wholesale to an implementation model. Appendix B defines the decomposition contract. Appendix C and `HARNESS-PROFILES.md` define how each issue is assigned to a harness, model, skill set, and exact prompt. Each approved issue follows `LINEAR-TICKET-TEMPLATE.md` and carries the focused SDD, TDD, execution, acceptance, and evidence contract for one reviewable outcome.
 
 ---
 
@@ -77,9 +80,17 @@ model_diversity:                                     # manifesto v0.6 §09 F16
 intent_keywords:                                     # 5-15, single-noun, lowercase
   - <keyword>
   - <keyword>
+
+# Optional — not part of the 14-section architect audit.
+# Tickets still MUST assign harness/model/skills/prompt per Appendix C.
+harness_profiles:
+  doc: HARNESS-PROFILES.md
+  default_implementation_harness: grok-build | claude-code | codex | cursor | human
+  default_verifier_harness: human | claude-code | codex | grok-build | cursor
+  default_user_communication: chat-preview | local-tui | ide | ci-only
 ```
 
-If any field is unknown at PRD time, write `unknown` or `tbd` rather than guessing — the audit treats explicit unknowns as gaps to fill, not as silent assumptions to act on.
+If any field is unknown at PRD time, write `unknown` or `tbd` rather than guessing — the audit treats explicit unknowns as gaps to fill, not as silent assumptions to act on. Do not put incidental coding-harness detail in §01–§14; that belongs on tickets.
 
 ---
 
@@ -506,6 +517,11 @@ ticketing:
     child_unit: vertical-outcome-slice
     use_blocking_relations: true
     require_human_ticket_review: true
+  execution_defaults:
+    harness_doc: HARNESS-PROFILES.md
+    require_exact_prompt: true
+    require_independent_verifier: true
+    require_results_proven_analysis: true
 
 notifications:
   channel: "<slack | teams | telegram | email | none>"
@@ -595,9 +611,10 @@ Every implementation issue MUST use `LINEAR-TICKET-TEMPLATE.md` and contain:
 - Verified current-state evidence for brownfield work
 - An SDD contract: target behavior, components, interfaces, data/control flow, invariants, failure states, compatibility, and relevant security/performance/observability constraints
 - A TDD contract: test inventory, fixtures and boundaries, first expected failing signal, minimal passing behavior, refactor invariants, and exact commands
+- An execution assignment: harness, model, role, skills in load order, exact prompt, stop conditions, authorized external writes, user-communication mode, and an independent verifier of a different model class
 - Acceptance scenarios copied or narrowed without weakening the protected PRD criteria
 - Dependency relations, rollout/rollback conditions, and retained evidence
-- A binary definition of done and a required completion report
+- A binary definition of done, a required completion report, and a results-proven analysis the implementer cannot self-accept
 
 The ticket should specify outcomes and locked constraints in detail without prescribing incidental implementation choices that remain safely reversible.
 
@@ -609,7 +626,9 @@ Before creating or approving the Linear ticket pack, verify:
 - [ ] Parent/sub-issue containment and blocking dependencies form an acyclic, reviewable graph
 - [ ] Each implementation ticket is a vertical, independently provable outcome rather than a horizontal layer or vague activity
 - [ ] The SDD section settles public behavior, interfaces, invariants, data, error/degraded states, and applicable NFRs
-- [ ] The TDD section names tests/evals, fixtures, red/green/refactor evidence, exact commands, and thresholds
+- [ ] The TDD section names tests/evals, fixtures, red/green/refactor evidence, exact commands, evidence actors, and thresholds
+- [ ] Every implementation ticket names harness, model, skills, exact prompt, stop conditions, authorized external writes, and an independent verifier
+- [ ] UI-visible tickets require desktop + mobile render proof, console cleanliness, interaction observation, and production-build smoke—not HTTP 200
 - [ ] Unknowns affecting behavior, security, data loss, compliance, cost, or irreversible architecture have decision tickets and block dependent work
 - [ ] Estimates, priority, labels, project, milestone/cycle, owner/reviewer expectations, and risk are explicit
 - [ ] The full pack has been reviewed by the relevant product and technical owners before tickets are written to Linear
@@ -624,13 +643,92 @@ linear-ticket-pack/
   README.md                 # PRD version, decomposition rationale, graph, coverage summary
   TKT-FR001.md              # parent issue
   TKT-FR001-01.md           # focused implementation issue
-  TKT-DEC001.md              # optional blocking decision issue
+  TKT-DEC001.md             # optional blocking decision issue
 ```
 
 The pack README MUST report uncovered requirements, orphan tickets, dependency cycles, unresolved blocking decisions, and the human approval state. A generation run with any such unresolved condition is a draft, not a Linear-ready result.
 
 ---
 
-*PRD Template v3.1 — v3 architect-audit contract preserved; Linear decomposition additions verified 2026-08-26.*
+## Appendix C — Harness and execution assignment
+
+This appendix is additive; it does not create a fifteenth audit section. Product behavior stays in §01–§14. **How** a ticket is executed—which TUI or sandbox, which model, which skills, which literal prompt, who verifies—lives on the Linear issue and in `HARNESS-PROFILES.md`.
+
+Grok Build, Claude Code, Codex, and Cursor are not interchangeable runtimes. They see different files, talk to different users, and can prove different kinds of done. Assign the harness that can actually produce the evidence the ticket's acceptance scenarios require.
+
+### C.1 Source-of-truth order for execution
+
+1. The ticket's `execution` block (harness, model, skills, exact prompt, authorized writes)
+2. `HARNESS-PROFILES.md` for that harness
+3. Repository `AGENTS.md` working agreement
+4. The ticket SDD/TDD/DoD contract (Appendix B)
+5. This PRD, only through the ticket's linked source IDs
+
+A harness default MUST NOT widen ticket scope or weaken a protected acceptance scenario.
+
+### C.2 Required execution fields on every implementation ticket
+
+| Field | Purpose |
+|-------|---------|
+| `harness` | `grok-build` \| `claude-code` \| `codex` \| `cursor` \| `human` \| `none` (parents) |
+| `model` / `model_class` / `role` | Who implements; implementer may not self-close |
+| `skills` | Harness-local instruction packs, load order, stop if missing |
+| `exact_prompt` | Literal text given to the harness; do not paraphrase at runtime |
+| `stop_conditions` | When to halt instead of inventing a decision |
+| `authorized_external_writes` | Default `none`; PRs, Linear writes, deploys are explicit |
+| `user_communication` | `chat-preview` for Grok Build; `local-tui` / `ide` / `ci-only` otherwise |
+| `verifier_harness` / `verifier_model` | Different model class; different vendor when policy requires |
+| `evidence_actor` | `agent` \| `ci` \| `human` per verification command |
+
+### C.3 Skill mapping at decomposition time
+
+When exploding FRs into tickets, map surfaces to the implementing harness's skills. For Grok Build:
+
+| PRD surface | Grok Build skills to name on the ticket |
+|-------------|-----------------------------------------|
+| §07 UI/UX, DOM chrome, forms, HUD | `design-ui` |
+| Game / canvas / 3D | `building-games` (+ `design-ui` for overlay chrome) |
+| WASD / vehicle / flight | `controls` before any movement code |
+| Accounts / per-user data | `auth` — only if a SHALL requirement names accounts |
+| Durable shared Postgres | `neon` |
+| Viewer Google/Microsoft/Notion data | `app-data` |
+| Share card / brand assets | `og` (subagent; not on the implementation critical path) |
+| Production LLM / Imagine / voice calls | `xai-api` |
+| Generated sprites / maps | `generate2dsprite` / `generate2dmap` only when those tools exist |
+
+Auth and database stay **off** unless a SHALL requirement names accounts, per-user data, or durable shared state. "Users" in a persona is not a reason to add sign-in.
+
+### C.4 Grok Build constraints the ticket pack must respect
+
+Grok Build's product user is in chat and a live preview. They have no shell. Tickets assigned to `grok-build` MUST:
+
+- Use `user_communication: chat-preview`
+- Make the **agent** the evidence actor for commands, screenshots, and interaction
+- Require desktop + mobile render proof and production-build smoke for UI-visible outcomes
+- Forbid asking the user to run commands, open localhost, or paste logs
+- Stay inside the allowed write set; treat platform paths (`public/__grok/**`, `server/**`) as protected unless a decision says otherwise
+- Name `authorized_external_writes` before any GitHub PR, Linear mutation, or deploy
+- Fit a previewable web/product slice. Native toolchains, corp-SSH-only repos, and air-gapped proof belong on another harness
+
+Exact runtime rules live in `HARNESS-PROFILES.md#grok-build`. Do not copy them into every FR.
+
+### C.5 Results-proven close
+
+A ticket is not done when the implementer says the tests passed. Close only when §14 of `LINEAR-TICKET-TEMPLATE.md` is filled from artifacts and the named verifier accepts. HTTP 200 is not render proof. A skipped check is `not run`.
+
+### C.6 Decomposition checklist additions
+
+- [ ] Every implementation ticket has a complete `execution` block and §13 restatement
+- [ ] Generator / verifier / auditor are different classes (different vendor when required)
+- [ ] Skills exist in the assigned harness; load order is explicit
+- [ ] Exact prompt is literal, scoped to one issue, and forbids PRD-wide expansion
+- [ ] Grok Build tickets are preview-provable and do not require the chat user to operate a terminal
+- [ ] UI-visible tickets include render, interaction, and production-build evidence rows
+- [ ] `examples/TKT-EXAMPLE.md` shape was used as the calibration for detail, not as product content
+
+---
+
+*PRD Template v3.2 — v3 architect-audit contract preserved; Linear decomposition + harness execution verified 2026-08-26.*
 *See `corpus/knowledge/PRD-AUDIT-GUIDE.md` for what each verdict means and how to respond to `guided` or `pause`.*
 *See `corpus/knowledge/exemplar-prds/` for worked examples that pass `clean`.*
+*See `HARNESS-PROFILES.md` for Grok Build, Claude Code, Codex, Cursor, and human runtime contracts.*

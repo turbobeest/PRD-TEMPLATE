@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate canonical template
+      - name: Validate canonical PRD template
         run: python scripts/validate_prd.py PRD-TEMPLATE.md
+      - name: Validate ticket template, example, and harness profiles
+        run: python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md
       - name: Run validator tests
         run: python -m unittest discover -s tests -v

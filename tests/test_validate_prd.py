@@ -94,6 +94,8 @@ class ValidatePrdTests(unittest.TestCase):
             "## 9. Dependencies and parallel safety",
             "## 11. Definition of done",
             "## 12. Required completion report",
+            "## 13. Execution assignment",
+            "## 14. Results-proven analysis",
         )
         for heading in required_headings:
             with self.subTest(heading=heading):

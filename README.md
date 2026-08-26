@@ -2,9 +2,9 @@
 
 An audit-conformant Product Requirements Document designed to compile into extremely detailed, focused Linear issues for Specification-Driven Development (SDD), Test-Driven Development (TDD), and robustly evidenced delivery.
 
-The PRD is the authoritative product and system specification corpus. It is deliberately comprehensive and is **not** intended to be handed wholesale to an implementation model. After approval, it is exploded into a reviewed graph of Linear parent issues, focused vertical sub-issues, and explicit blocking relations. A coding model receives one approved implementation issue plus its precisely linked contracts.
+The PRD is the authoritative product and system specification corpus. It is deliberately comprehensive and is **not** intended to be handed wholesale to an implementation model. After approval, it is exploded into a reviewed graph of Linear parent issues, focused vertical sub-issues, and explicit blocking relations. A coding model receives one approved implementation issue plus its precisely linked contracts. That issue names the **harness**, **model**, **skills**, **exact prompt**, and **independent verifier**.
 
-Version 3.1 preserves the upstream v3 architect-audit contract—14 numbered sections and three named diagrams—while adding repository evidence, requirement-to-ticket traceability, Linear decomposition rules, exact verification commands, rollout/rollback criteria, and a rigorous SDD/TDD issue template.
+Version 3.2 preserves the upstream v3 architect-audit contract—14 numbered sections and three named diagrams—and the v3.1 Linear decomposition contract, while adding per-ticket execution assignment and a results-proven evidence bar that Grok Build, Claude Code, Codex, and Cursor can all run.
 
 ## Artifact flow
 
@@ -26,23 +26,29 @@ The PRD defines the whole product contract. Parent issues organize capability de
 
 | File | Purpose |
 |------|---------|
-| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.1 PRD, architect audit, and Linear decomposition contract |
-| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Detailed SDD/TDD compilation target for each proposed Linear issue |
+| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.2 PRD, architect audit, Linear decomposition, and harness-assignment contract |
+| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | SDD/TDD/execution compilation target for each proposed Linear issue |
+| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | Portable Grok Build, Claude Code, Codex, Cursor, and human runtime contracts |
 | [`AGENTS.example.md`](AGENTS.example.md) | Repository guidance for agents implementing an approved Linear issue |
+| [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Grok Build overlay: chat+preview user, skills, agent-run QA |
+| [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration example of a fully assigned Grok Build implementation ticket |
 | [`scripts/validate_prd.py`](scripts/validate_prd.py) | Dependency-free structural PRD validator with human and JSON output |
+| [`scripts/validate_ticket.py`](scripts/validate_ticket.py) | Ticket execution-contract validator (headings, YAML, harness profiles) |
 | [`tests/test_validate_prd.py`](tests/test_validate_prd.py) | Regression tests protecting the machine-read PRD contract |
+| [`tests/test_validate_ticket.py`](tests/test_validate_ticket.py) | Regression tests protecting the ticket execution contract |
 
 ## Three quality gates
 
 1. **PRD audit gate**: all 14 exact section IDs, all three diagram IDs, machine-readable declarations, complete FR/NFR contracts, acceptance scenarios, and operational/cost boundaries are present.
 2. **Linear decomposition gate**: every SHALL requirement and protected acceptance scenario maps to reviewed tickets; the ticket graph is focused, complete, dependency-aware, acyclic, and free of unresolved blocking decisions.
 3. **Delivery gate**: one approved implementation ticket proves its SDD behavior through TDD RED → GREEN → REFACTOR evidence, regression/NFR checks, rollout/rollback gates, and a binary definition of done.
+4. **Execution gate**: that ticket names harness, model, skills, exact prompt, authorized writes, and an independent verifier; UI-visible work has render/interaction/production-build proof; the implementer did not self-close.
 
-Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete.
+Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete. Passing the implementer's tests does not imply the verifier has accepted.
 
 ## Recommended workflow
 
-1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, and `scripts/validate_prd.py` into the product repository, preserving their relative paths.
+1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, `HARNESS-PROFILES.md`, `scripts/validate_prd.py`, and `scripts/validate_ticket.py` into the product repository, preserving their relative paths.
 2. Draft the PRD from product evidence, repository facts, contracts, architecture decisions, and stakeholder input.
 3. Resolve blocking decisions, approve the PRD version, and validate it:
 
@@ -81,12 +87,58 @@ Every implementation issue created from `LINEAR-TICKET-TEMPLATE.md` includes:
 - Immutable PRD version/revision and FR/NFR/acceptance/decision traceability
 - One observable outcome, explicit boundaries, expected write set, and verified current-state evidence
 - A focused SDD contract covering behavior, components, interfaces, data/control flow, invariants, error/degraded states, compatibility, and relevant NFRs
-- A TDD inventory and RED → GREEN → REFACTOR sequence with fixtures, boundaries, exact commands, and required thresholds
+- A TDD inventory and RED → GREEN → REFACTOR sequence with fixtures, boundaries, exact commands, evidence actors, and required thresholds
+- Harness / model / skill / exact-prompt assignment plus an independent verifier
 - Protected Gherkin acceptance scenarios and production evidence
 - Blocking/blocked/related issues, parallel-safety claims, merge/release ordering, rollout, and rollback
-- A binary definition of done and required completion report
+- A binary definition of done, required completion report, and results-proven analysis
 
 Parent issues are planning and coverage containers unless the FR is genuinely small enough to remain one implementation unit. Do not assign a broad parent issue to a coding model while its focused delivery slices remain undefined.
+
+## Grok Build
+
+Grok Build is a first-class implementation harness for this template. The product user is in the Grok chat UI and a live preview. They have no shell. The agent is the only operator, so tickets assigned to `grok-build` must be executable without asking that user to run commands.
+
+Read [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) and [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) before generating or implementing tickets for this harness. [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) is the calibration for how detailed an assigned ticket should be.
+
+### Author or revise the PRD
+
+```text
+Read PRD-TEMPLATE.md and the evidence in <paths>. Draft or revise the PRD while preserving all section and diagram IDs. Report blocking decisions instead of inventing facts. Do not implement product code. Do not write to Linear.
+```
+
+### Draft the ticket pack
+
+```text
+Read the approved PRD, LINEAR-TICKET-TEMPLATE.md, and HARNESS-PROFILES.md.
+Generate a draft Linear ticket pack under work/linear-ticket-pack.
+Preserve every source ID. Use vertical outcome slices.
+Every implementation ticket must include SDD, TDD, exact verification commands with evidence actors, an execution block (harness, model, skills, exact prompt, stop conditions, authorized external writes, independent verifier), and a results-proven analysis section.
+Assign grok-build only to preview-provable web slices. Name Grok Build skills in load order. Use user_communication: chat-preview.
+Report coverage gaps, dependency cycles, and tickets that cannot be proven in this harness.
+Do not implement code or write to Linear.
+```
+
+### Implement one approved ticket
+
+```text
+Implement approved Linear issue TEAM-123 using only its stated scope, linked contracts, and exact_prompt.
+Load the named skills before any edit. Follow SDD and TDD RED → GREEN → REFACTOR.
+You are the evidence actor: run the exact verification commands, capture desktop and mobile render proof, inspect both screenshots, and smoke the production build against the dev baseline.
+Do not expand scope from the broader PRD. Do not ask the user to run commands. Authorized external writes: none unless the ticket lists them.
+Return the completion report and §14 results-proven analysis. Do not close the issue.
+```
+
+### Verify without implementing
+
+```text
+Verify approved Linear issue TEAM-123 as an independent verifier.
+Use only the ticket, linked contracts, diff, and evidence pack.
+Confirm RED was for the intended reason, GREEN/regression/NFR passed, render proof matches the scenarios, the diff stays inside the write set, and no skipped check is marked passed.
+Do not implement. Accept or reject with the exact failing gate.
+```
+
+Grok Build should not receive parent/planning issues, air-gapped or corp-SSH-only work, or tickets whose only proof lives on the user's laptop.
 
 ## Codex and GPT-5.6
 
@@ -115,23 +167,11 @@ Keep repository-wide working agreements in `AGENTS.md`; keep product-wide detail
 The provider-neutral flow is the same in Claude Code, Codex, Grok Build, Cursor, or another capable model:
 
 1. Use the full template and product evidence to author/audit the PRD.
-2. Use the approved PRD plus `LINEAR-TICKET-TEMPLATE.md` to generate a draft ticket pack.
+2. Use the approved PRD plus `LINEAR-TICKET-TEMPLATE.md` and `HARNESS-PROFILES.md` to generate a draft ticket pack with execution assignment.
 3. Review and synchronize the pack to Linear.
-4. Give the implementation model one approved issue plus linked contracts.
+4. Give the implementation model one approved issue plus linked contracts, using that issue's exact prompt. Do not dump the full PRD.
 
-Example authoring prompt:
-
-```text
-Read PRD-TEMPLATE.md and the evidence in <paths>. Draft or revise the PRD while preserving all section and diagram IDs. Report blocking decisions instead of inventing facts.
-```
-
-Example decomposition prompt:
-
-```text
-Read the approved PRD and LINEAR-TICKET-TEMPLATE.md. Produce a complete draft ticket graph with parent issues, focused vertical sub-issues, explicit blocking relations, SDD/TDD contracts, requirement coverage, and unresolved-gap reporting. Do not implement code or write to Linear.
-```
-
-Tool conventions change. The authoring, decomposition, and ticket contracts remain portable; only the context-loading and Linear synchronization mechanisms should need adjustment.
+Tool conventions change. The authoring, decomposition, ticket, and execution contracts remain portable; only the context-loading and Linear synchronization mechanisms should need adjustment.
 
 ## Validator and CI
 
@@ -149,12 +189,15 @@ python scripts/validate_prd.py --json docs/prd/approved.md
 
 # Validator regression suite
 python -m unittest discover -s tests -v
+
+# Ticket execution contract (template + example + harness profiles)
+python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md
 ```
 
-The included GitHub Actions workflow protects the canonical section/diagram contract and the validator itself on pushes and pull requests. Ticket-pack completeness is governed by Appendix B and the ticket template; a future synchronization tool should validate those gates before making Linear API writes.
+The included GitHub Actions workflow protects the canonical section/diagram contract, the ticket execution contract, the harness profiles, and the validators on pushes and pull requests. Ticket-pack completeness is governed by Appendix B, Appendix C, and the ticket template; a future synchronization tool should validate those gates before making Linear API writes.
 
 ## Provenance and compatibility
 
 The v3 base was sourced from `corpus/knowledge/PRD-TEMPLATE.md` in [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories), whose architect audit remains the source of truth for the 14 section IDs, three diagram IDs, and audit verdicts.
 
-This standalone repository’s v3.1 additions are intentionally additive. Do not overwrite `PRD-TEMPLATE.md` blindly when refreshing from upstream. Compare the upstream contract, preserve the exact audit IDs, and reconcile the Linear decomposition additions. The template’s `last_verified_against` metadata records verification dates.
+This standalone repository’s v3.1 Linear decomposition and v3.2 harness-execution additions are intentionally additive. Do not overwrite `PRD-TEMPLATE.md` blindly when refreshing from upstream. Compare the upstream contract, preserve the exact audit IDs, and reconcile the Linear and harness additions. The template’s `last_verified_against` metadata records verification dates.
