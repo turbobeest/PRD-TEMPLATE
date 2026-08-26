@@ -10,7 +10,7 @@ This repository is not an app. It is the contract between:
 
 It is designed so Claude Code, Codex, Grok Build, Cursor, Pi, or a human can all play **orchestrator** or **implementer** without the PRD becoming a vendor prompt dump.
 
-**Status.** v3.2 on this branch is the architecture we want Codex and Claude to adjudicate next. The 14-section PRD audit is frozen. Everything else is additive factory process.
+**Status.** v3.2 is on `main`. The 14-section PRD audit is frozen. Factory process is additive. Next: Codex and Claude Code adjudication of this architecture.
 
 ---
 
