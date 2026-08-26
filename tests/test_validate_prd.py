@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "validate_prd.py"
 TEMPLATE = ROOT / "PRD-TEMPLATE.md"
+TICKET_TEMPLATE = ROOT / "LINEAR-TICKET-TEMPLATE.md"
 
 
 def load_validator():
@@ -79,6 +80,24 @@ class ValidatePrdTests(unittest.TestCase):
         payload = json.loads(completed.stdout)
         self.assertEqual(0, completed.returncode, completed.stderr)
         self.assertTrue(payload[0]["valid"])
+
+    def test_linear_ticket_template_retains_sdd_tdd_contract(self):
+        text = TICKET_TEMPLATE.read_text(encoding="utf-8")
+        required_headings = (
+            "## 1. Focused outcome",
+            "## 3. Verified current-state evidence",
+            "## 5. SDD contract — specification-driven development",
+            "## 6. TDD contract — test-driven development",
+            "### 6.2 Red → green → refactor sequence",
+            "### 6.4 Exact verification commands",
+            "## 8. Acceptance scenarios",
+            "## 9. Dependencies and parallel safety",
+            "## 11. Definition of done",
+            "## 12. Required completion report",
+        )
+        for heading in required_headings:
+            with self.subTest(heading=heading):
+                self.assertIn(heading, text)
 
 
 if __name__ == "__main__":

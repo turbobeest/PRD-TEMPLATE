@@ -1,4 +1,4 @@
-name: Validate PRD contract
+name: Validate PRD and ticket contracts
 
 on:
   pull_request:

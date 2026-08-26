@@ -1,137 +1,147 @@
 # PRD-TEMPLATE
 
-An audit-conformant Product Requirements Document template plus an execution-handoff layer for agent-driven software delivery. The Markdown contract is provider-neutral and can be used with Claude Code, Codex, GPT-5.6, Grok Build, Cursor, or a human engineering team.
+An audit-conformant Product Requirements Document designed to compile into extremely detailed, focused Linear issues for Specification-Driven Development (SDD), Test-Driven Development (TDD), and robustly evidenced delivery.
 
-Version 3.1 preserves the upstream v3 architect-audit contract—14 numbered sections and three named diagrams—while adding the context coding agents need to implement safely: repository evidence, traceability, exact verification commands, approval boundaries, rollout/rollback criteria, and explicit completion evidence.
+The PRD is the authoritative product and system specification corpus. It is deliberately comprehensive and is **not** intended to be handed wholesale to an implementation model. After approval, it is exploded into a reviewed graph of Linear parent issues, focused vertical sub-issues, and explicit blocking relations. A coding model receives one approved implementation issue plus its precisely linked contracts.
+
+Version 3.1 preserves the upstream v3 architect-audit contract—14 numbered sections and three named diagrams—while adding repository evidence, requirement-to-ticket traceability, Linear decomposition rules, exact verification commands, rollout/rollback criteria, and a rigorous SDD/TDD issue template.
+
+## Artifact flow
+
+```mermaid
+flowchart LR
+  prd[Approved PRD] --> compile[Ticket decomposition]
+  compile --> review[Human-reviewed ticket pack]
+  review --> project[Linear project]
+  project --> parent[Parent issue: FR or capability]
+  parent --> slice[Sub-issue: focused vertical outcome]
+  slice --> agent[Coding agent or engineer]
+  agent --> evidence[Tests, verification, rollout evidence]
+  evidence --> trace[PRD traceability ledger]
+```
+
+The PRD defines the whole product contract. Parent issues organize capability delivery. Implementation sub-issues carry one independently reviewable outcome, its local SDD contract, TDD sequence, exact checks, and definition of done.
 
 ## What's here
 
 | File | Purpose |
 |------|---------|
-| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.1 authoring and audit template |
-| [`PRD-EXECUTION-HANDOFF.md`](PRD-EXECUTION-HANDOFF.md) | Lean, bounded implementation brief compiled from an approved PRD |
-| [`AGENTS.example.md`](AGENTS.example.md) | Ready-to-customize repository guidance for Codex and compatible agents |
-| [`scripts/validate_prd.py`](scripts/validate_prd.py) | Dependency-free structural validator with human and JSON output |
-| [`tests/test_validate_prd.py`](tests/test_validate_prd.py) | Regression tests protecting the machine-read contract |
+| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.1 PRD, architect audit, and Linear decomposition contract |
+| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Detailed SDD/TDD compilation target for each proposed Linear issue |
+| [`AGENTS.example.md`](AGENTS.example.md) | Repository guidance for agents implementing an approved Linear issue |
+| [`scripts/validate_prd.py`](scripts/validate_prd.py) | Dependency-free structural PRD validator with human and JSON output |
+| [`tests/test_validate_prd.py`](tests/test_validate_prd.py) | Regression tests protecting the machine-read PRD contract |
 
-## Two distinct gates
+## Three quality gates
 
-An audit-clean PRD is structurally complete. An implementation-ready handoff is executable and verifiable. They are related, but they are not the same gate.
+1. **PRD audit gate**: all 14 exact section IDs, all three diagram IDs, machine-readable declarations, complete FR/NFR contracts, acceptance scenarios, and operational/cost boundaries are present.
+2. **Linear decomposition gate**: every SHALL requirement and protected acceptance scenario maps to reviewed tickets; the ticket graph is focused, complete, dependency-aware, acyclic, and free of unresolved blocking decisions.
+3. **Delivery gate**: one approved implementation ticket proves its SDD behavior through TDD RED → GREEN → REFACTOR evidence, regression/NFR checks, rollout/rollback gates, and a binary definition of done.
 
-1. **PRD audit gate**: all 14 exact section IDs, all three diagram IDs, machine-readable declarations, and complete per-FR requirement blocks are present.
-2. **Agent execution gate**: the approved requirements have been narrowed to a reviewable slice with repository evidence, an allowed write set, locked decisions, exact checks, traceability, rollout/rollback, and a definition of done.
-
-Keeping the two gates separate prevents the full authoring manual from becoming a large repeated implementation prompt. The execution handoff contains only the approved facts relevant to the current slice.
+Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete.
 
 ## Recommended workflow
 
-1. Copy `PRD-TEMPLATE.md`, `PRD-EXECUTION-HANDOFF.md`, and `scripts/validate_prd.py` into the product repository, preserving their relative paths, then draft the PRD.
-2. Resolve blocking decisions and replace placeholders with evidence-backed values.
-3. Validate the document:
+1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, and `scripts/validate_prd.py` into the product repository, preserving their relative paths.
+2. Draft the PRD from product evidence, repository facts, contracts, architecture decisions, and stakeholder input.
+3. Resolve blocking decisions, approve the PRD version, and validate it:
 
    ```bash
    python scripts/validate_prd.py docs/prd/my-product.md
    python scripts/validate_prd.py --strict docs/prd/my-product.md
    ```
 
-4. Obtain product, architecture, security, operations, and cost-owner approval as applicable.
-5. Copy `PRD-EXECUTION-HANDOFF.md` for the next bounded work slice. Preserve the approved FR/NFR/acceptance IDs and include only relevant context.
-6. Copy `AGENTS.example.md` to the target repository root as `AGENTS.md`, then replace every placeholder with real paths and commands.
-7. Ask the coding agent to implement the approved handoff and return the completion report defined there.
+4. Generate a **draft local ticket pack** from the approved PRD. Do not create or modify Linear issues during generation.
+5. Review requirement coverage, vertical slicing, parent/sub-issue containment, blocking relations, estimates, risks, ownership, SDD detail, TDD completeness, and exact verification commands.
+6. Obtain the required product and technical approval for the complete pack.
+7. Create the Linear project and issues, replacing temporary IDs with canonical Linear IDs and updating the PRD traceability table.
+8. Give an engineer or coding model one approved implementation issue plus the linked versioned contracts. Do not use the full PRD to broaden that ticket’s scope.
+9. Attach the required completion evidence to the issue and close it only when its definition of done is satisfied.
 
-The validator checks deterministic Markdown structure. It does not replace substantive product, architecture, security, or human approval.
+Ticket creation, updates, comments, and status changes are external writes. Keep generation and review separate from synchronization to Linear.
 
-## The audit contract
+## Linear mapping
 
-`PRD-TEMPLATE.md` defines:
+The default decomposition uses:
 
-- **14 numbered sections** — `§01 Vision` through `§14 Out of Scope`. The audit IDs (`01-vision`, `02-stakeholders`, …, `14-out-of-scope`) are exact strings. Do not rename them.
-- **3 required diagrams** — `architecture`, `data-flow`, and `integration-surface`. These IDs are also exact strings.
-- **Per-FR blocks** — every functional requirement carries acceptance criteria, performance and cost budgets, security notes, eval criteria, and observability requirements.
-- **§00 declarations** — lifecycle, deployment, stack, and model-diversity signals are kept in the fenced `yaml` block for deterministic intake.
-- **Additive execution readiness** — Appendix B does not create a fifteenth audit section and therefore remains compatible with the v3 contract.
+- A **Linear project** for the approved PRD delivery scope or release.
+- A **parent issue** for each substantial functional requirement or cohesive capability.
+- **Sub-issues** for focused vertical outcomes that include behavior, implementation, tests/evals, telemetry, and required contract/documentation changes.
+- Explicit **blocked by / blocks relations** for sequencing. Parent/sub-issue structure represents containment, not dependency.
+- A standard issue template to preserve required properties and description structure.
 
-In the upstream architect workflow, a conforming PRD returns `clean`; an incomplete draft returns `guided` with gaps; and an input that is not recognizably a PRD returns `pause`.
+Linear supports issue templates with default properties, parent/sub-issue hierarchies, and explicit blocking relations. Sub-issues inherit some parent properties, including team, priority, and project, but labels are not inherited—apply them explicitly when needed. See [Linear issue templates](https://linear.app/docs/issue-templates), [parent and sub-issues](https://linear.app/docs/parent-and-sub-issues), and [issue relations](https://linear.app/docs/issue-relations).
+
+Avoid horizontal handoff tickets such as “build database,” “implement API,” and “write tests.” Prefer a vertical issue such as “A signed-in owner can revoke an active API key and receives an auditable confirmation.” Its ticket contains the relevant schema/API changes, TDD tests, security/observability rules, and evidence.
+
+## Ticket contract
+
+Every implementation issue created from `LINEAR-TICKET-TEMPLATE.md` includes:
+
+- Immutable PRD version/revision and FR/NFR/acceptance/decision traceability
+- One observable outcome, explicit boundaries, expected write set, and verified current-state evidence
+- A focused SDD contract covering behavior, components, interfaces, data/control flow, invariants, error/degraded states, compatibility, and relevant NFRs
+- A TDD inventory and RED → GREEN → REFACTOR sequence with fixtures, boundaries, exact commands, and required thresholds
+- Protected Gherkin acceptance scenarios and production evidence
+- Blocking/blocked/related issues, parallel-safety claims, merge/release ordering, rollout, and rollback
+- A binary definition of done and required completion report
+
+Parent issues are planning and coverage containers unless the FR is genuinely small enough to remain one implementation unit. Do not assign a broad parent issue to a coding model while its focused delivery slices remain undefined.
 
 ## Codex and GPT-5.6
 
-Codex automatically loads applicable `AGENTS.md` instructions from the repository hierarchy. Keep `AGENTS.md` practical and concise, and point it to the approved PRD and active handoff instead of copying the full documents into it. The included example covers repository layout, exact build/test commands, approval boundaries, verification, and review rules.
+Codex can help at two different stages, with different inputs and authority.
 
-From the repository root, a one-off Codex session can start with:
+### Draft the ticket pack
+
+From the repository root:
 
 ```bash
-codex "Read docs/prd/PRD-EXECUTION-HANDOFF.md and the approved PRD it references. Implement the handoff, run its verification contract, and return its completion report."
+codex "Read the approved PRD at docs/prd/my-product.md and LINEAR-TICKET-TEMPLATE.md. Generate a draft Linear ticket pack under work/linear-ticket-pack. Preserve every source ID, use vertical outcome slices, include SDD/TDD and exact verification contracts, report coverage gaps and dependency cycles, and do not implement code or write to Linear."
 ```
 
-For a complex or ambiguous product concept, use Plan mode to refine the PRD before implementation. For longer work, turn the approved handoff's outcome, constraints, and verification into the goal and definition of done.
+The generator may read the full approved PRD because its task is decomposition. The pack remains a draft until humans approve it.
 
-This structure follows current OpenAI guidance for GPT-5.6 and Codex:
+### Implement one approved ticket
 
-- State the goal, relevant context, constraints, approval boundaries, success criteria, and required evidence once.
-- Prefer a lean execution prompt over repeated instructions and duplicated background.
-- Give exact verification commands and distinguish passed, failed, and not-run checks.
-- Let the model choose reversible implementation details while escalating ambiguities that change product behavior, safety, public contracts, cost, or scope.
+```bash
+codex "Implement approved Linear issue TEAM-123 using only its stated scope and linked contracts. Follow its SDD constraints and TDD sequence, run its exact verification contract, and return the required completion report. Do not expand scope from the broader PRD."
+```
 
-References: [GPT-5.6 model guidance](https://developers.openai.com/api/docs/guides/latest-model), [Codex best practices](https://learn.chatgpt.com/guides/best-practices), [Codex `AGENTS.md` guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md), and [long-running work](https://learn.chatgpt.com/docs/long-running-work).
+Keep repository-wide working agreements in `AGENTS.md`; keep product-wide detail in the PRD; keep task-specific behavior and evidence in the Linear issue. This aligns with current OpenAI guidance to give Codex a clear goal, relevant context, constraints, and definition of done, while keeping reusable repository instructions practical and concise. References: [GPT-5.6 model guidance](https://developers.openai.com/api/docs/guides/latest-model), [Codex best practices](https://learn.chatgpt.com/guides/best-practices), and [Codex `AGENTS.md` guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
 
 ## Using the authoring template in other tools
 
-The authoring template is a context document, not a magic prompt. Give the agent the template, identify the product evidence it should use, and ask it to draft or audit a PRD without inventing unknown facts.
+The provider-neutral flow is the same in Claude Code, Codex, Grok Build, Cursor, or another capable model:
 
-### Claude Code
+1. Use the full template and product evidence to author/audit the PRD.
+2. Use the approved PRD plus `LINEAR-TICKET-TEMPLATE.md` to generate a draft ticket pack.
+3. Review and synchronize the pack to Linear.
+4. Give the implementation model one approved issue plus linked contracts.
 
-Reference the file inline:
+Example authoring prompt:
 
 ```text
-@PRD-TEMPLATE.md Draft a PRD for <project>. Preserve all section and diagram IDs, cite the supplied evidence, and list blocking questions instead of guessing.
+Read PRD-TEMPLATE.md and the evidence in <paths>. Draft or revise the PRD while preserving all section and diagram IDs. Report blocking decisions instead of inventing facts.
 ```
 
-For durable project use, point to the template from `CLAUDE.md`.
+Example decomposition prompt:
 
-### Codex
-
-Point to the template from the repository's `AGENTS.md`:
-
-```markdown
-## PRDs
-
-PRDs follow `PRD-TEMPLATE.md`. Read it before drafting or editing a PRD. Preserve all 14 audit section IDs and all three diagram IDs; do not invent values for unresolved product decisions.
+```text
+Read the approved PRD and LINEAR-TICKET-TEMPLATE.md. Produce a complete draft ticket graph with parent issues, focused vertical sub-issues, explicit blocking relations, SDD/TDD contracts, requirement coverage, and unresolved-gap reporting. Do not implement code or write to Linear.
 ```
 
-Or ask Codex from the repository root:
-
-```bash
-codex "Read PRD-TEMPLATE.md and draft a PRD for <project> from the evidence in <paths>. Report blocking questions instead of guessing."
-```
-
-### Grok Build
-
-Attach or paste `PRD-TEMPLATE.md` as context. If the environment supports repository guidance files, point that guidance to the template and approved handoff. Otherwise request conformance explicitly and require unresolved fields to be reported.
-
-### Cursor
-
-Use `@PRD-TEMPLATE.md` ad hoc, or add a scoped rule at `.cursor/rules/prd.mdc`:
-
-```markdown
----
-description: PRD authoring standard
-globs: ["**/PRD*.md", "docs/prd/**"]
----
-
-Conform to PRD-TEMPLATE.md: preserve all 14 numbered section IDs, all 3 diagram IDs, and complete per-FR acceptance and budget blocks. Report unknown product facts instead of inventing them.
-```
-
-Tool conventions change. The template and handoff contracts remain portable; only the loading mechanism should need adjustment.
+Tool conventions change. The authoring, decomposition, and ticket contracts remain portable; only the context-loading and Linear synchronization mechanisms should need adjustment.
 
 ## Validator and CI
 
 The validator uses only the Python standard library:
 
 ```bash
-# Structural check; appropriate for the canonical template and work-in-progress PRDs
+# Structural check for the canonical template and work-in-progress PRDs
 python scripts/validate_prd.py PRD-TEMPLATE.md
 
-# Release-readiness check; unresolved placeholders, unknown/tbd values, and ellipses fail
+# Approval-readiness check; unresolved placeholders, unknown/tbd values, and ellipses fail
 python scripts/validate_prd.py --strict docs/prd/approved.md
 
 # Machine-readable output for automation
@@ -141,10 +151,10 @@ python scripts/validate_prd.py --json docs/prd/approved.md
 python -m unittest discover -s tests -v
 ```
 
-The included GitHub Actions workflow protects the canonical section/diagram contract and the validator itself on pushes and pull requests.
+The included GitHub Actions workflow protects the canonical section/diagram contract and the validator itself on pushes and pull requests. Ticket-pack completeness is governed by Appendix B and the ticket template; a future synchronization tool should validate those gates before making Linear API writes.
 
 ## Provenance and compatibility
 
 The v3 base was sourced from `corpus/knowledge/PRD-TEMPLATE.md` in [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories), whose architect audit remains the source of truth for the 14 section IDs, three diagram IDs, and audit verdicts.
 
-This standalone repository's v3.1 additions are intentionally additive. Do not overwrite `PRD-TEMPLATE.md` blindly when refreshing from upstream. Compare the upstream v3 contract, preserve the exact audit IDs, and reapply or reconcile the execution-readiness additions. The template's `last_verified_against` metadata records the verification dates.
+This standalone repository’s v3.1 additions are intentionally additive. Do not overwrite `PRD-TEMPLATE.md` blindly when refreshing from upstream. Compare the upstream contract, preserve the exact audit IDs, and reconcile the Linear decomposition additions. The template’s `last_verified_against` metadata records verification dates.

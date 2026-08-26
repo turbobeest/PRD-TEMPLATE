@@ -239,11 +239,11 @@ def validate(path: Path, *, strict: bool = False) -> ValidationResult:
         errors.extend(_strict_placeholder_issues(text))
 
     warnings: list[Issue] = []
-    if "## Appendix B — Agent execution readiness" not in text:
+    if "## Appendix B — Linear ticket decomposition contract" not in text:
         warnings.append(
             Issue(
-                "missing-agent-readiness",
-                "Appendix B agent execution readiness is recommended before implementation.",
+                "missing-linear-decomposition",
+                "Appendix B Linear ticket decomposition is recommended before ticket generation.",
             )
         )
     if "### 12.1 Requirement traceability" not in text:
