@@ -1,12 +1,14 @@
 ---
 id: knowledge.reference.prd-template-v3
 type: reference
-title: "PRD Template (v3 — architect-audit conformant)"
-description: "Canonical PRD template the architect's audit step validates against. v3 aligns the section numbering to the audit prompt contract (14 numbered sections + 3 required diagrams), formalises per-FR acceptance/budget/security/observability/eval blocks, and adds explicit deployment-mode, direction, out-of-scope, and stack-signals declarations the intake step reads."
+title: "PRD Template (v3.1 — architect-audit + agent-execution conformant)"
+description: "Canonical PRD template the architect's audit step validates against. v3.1 preserves the v3 audit contract (14 numbered sections + 3 required diagrams) and adds lifecycle metadata, brownfield context, traceability, executable verification, rollout/rollback, and an agent-execution readiness appendix for Codex, GPT-5.6, and other coding agents."
 provenance: dsf-authored/corpus/knowledge/PRD-TEMPLATE.md
 last_verified_against:
   claude-code: 2026-05-28
   architect-audit-prompt: 2026-05-28
+  codex: 2026-08-26
+  gpt-5.6: 2026-08-26
 applies_to_directions: [greenfield, brownfield, missions]
 applies_to_postures: [dark, dim, bright]
 status: stable
@@ -26,13 +28,18 @@ reference:
     - direction-declaration
     - out-of-scope-anti-requirements
     - stack-signals-intake-input
+    - agent-execution-readiness
+    - requirement-test-traceability
+    - executable-verification-contract
 ---
 
-# Product Requirements Document (PRD) — Template v3
+# Product Requirements Document (PRD) — Template v3.1
 
 > **The architect's audit step is the first gate every PRD passes through.** It scores against the manifesto v0.6 §07 PRD-TEMPLATE contract: 14 numbered sections, three required diagrams, and per-FR acceptance criteria + budgets + security + observability. A PRD that conforms to this template returns audit verdict `clean`. A PRD that omits sections returns `guided` with a `gaps` list. A PRD that isn't recognisably a PRD draft returns `pause`.
 >
 > This template is canonical. The section IDs (`01-vision`, `02-stakeholders`, …, `14-out-of-scope`) are the exact strings the audit emits in its `gaps[].section_id` field. Keep them. The diagram names (`architecture`, `data-flow`, `integration-surface`) are likewise the exact strings the audit emits in `diagrams_missing[]`.
+>
+> **Audit-clean and implementation-ready are different gates.** Sections §00–§14 preserve the v3 architect-audit contract. Appendix B adds the context a coding agent needs to implement safely and verify completion. For a specific work slice, compile the approved PRD into `PRD-EXECUTION-HANDOFF.md` instead of repeatedly loading this authoring template.
 
 ---
 
@@ -43,6 +50,10 @@ Every PRD MUST declare these YAML-style fields in a fenced `yaml` block at the t
 ```yaml
 prd:
   project_name: "<the project's working name>"
+  prd_version: "0.1"
+  status: draft | in-review | approved | superseded
+  owner: "<role or handle accountable for this PRD>"
+  last_updated: YYYY-MM-DD
   direction: greenfield | brownfield | missions     # manifesto §05
   deployment_mode: A | B | C | D                    # reference/DEPLOYMENT-MODES.md
   posture: dark | dim | bright                      # manifesto §06 Atlas posture
@@ -60,7 +71,7 @@ stack_signals:                                       # consumed by architect int
 model_diversity:                                     # manifesto v0.6 §09 F16
   generator: <vendor.model>
   verifier: <vendor.model — different class>
-  auditor: <vendor.model — different vendor>
+  auditor: <vendor.model — independent class; different vendor when required by policy>
 
 intent_keywords:                                     # 5-15, single-noun, lowercase
   - <keyword>
@@ -180,7 +191,7 @@ If perf isn't a load-bearing concern for this FR, write `n/a` with one sentence 
 | Monthly burn (this FR) | $ N | At expected request volume |
 | Cost-per-FR completion | < $ N | Architect compose budget |
 
-For LLM-routing FRs, declare the model substitution lever (Opus → Sonnet → Haiku) as the primary cost knob.
+For LLM-routing FRs, declare a provider-neutral model substitution policy (for example frontier → balanced → economy), the quality floor that prevents substitution, and the current model mapping. Do not bake vendor model names into the enduring requirement unless a specific model is itself a product constraint.
 
 **Security considerations** (cite `knowledge.discipline.security-discipline`):
 
@@ -244,6 +255,8 @@ For projects with a user-facing surface (web, mobile, CLI, voice). If headless, 
 - **Accessibility floor**: WCAG 2.2 AA + any project-specific requirements
 - **Internationalisation**: locales supported at launch, plural-rule handling, RTL
 
+For each key flow, define the visible success, loading, empty, validation-error, permission-denied, dependency-failure, and offline/degraded states that apply. Name responsive breakpoints, keyboard behavior, and visual references precisely enough that implementation can be reviewed without inventing product behavior.
+
 Embed the wireframes or flow diagrams in `docs/design/` and link them.
 
 ---
@@ -262,6 +275,23 @@ The first of the three required diagrams lives here.
 | Cache / Queue | … | … | … |
 | Hosting | … | … | … |
 | CI/CD | … | … | … |
+
+Version pins MUST name their evidence source (lockfile, toolchain file, container digest, or platform runtime). For brownfield work, record the current version separately from the target version; do not let the PRD imply an upgrade that is not in scope.
+
+### 8.1.1 Repository and brownfield context
+
+For `brownfield` and `missions` directions, give the implementing agent a verified map of the existing system. For greenfield work, state `n/a — no repository exists yet` and name the intended repository root.
+
+| Concern | Current evidence | Required treatment |
+|---------|------------------|--------------------|
+| Repository root / monorepo package | `<path>` | Where implementation work starts |
+| Relevant entry points | `<paths>` | Files to inspect before designing |
+| Existing behavior | `<test, fixture, trace, or screenshot>` | Behavior to preserve or intentionally change |
+| Compatibility surface | `<API, schema, event, CLI, browser>` | Backward-compatibility promise |
+| Protected or generated paths | `<paths>` | Do not edit, or edit only via named generator |
+| Known technical debt | `<issue or path>` | In scope, tolerated, or explicitly out of scope |
+
+Paths and behavior in this table MUST be verified against the repository when the PRD is approved. If repository evidence conflicts with the PRD, record a decision in Appendix B rather than silently choosing one.
 
 ### 8.2 Required diagram — `architecture` (audit diagram id: `architecture`)
 
@@ -291,6 +321,8 @@ Schemas, not prose. The architect's compose step prefers concrete schemas over d
 - **Domain models**: Pydantic v2 (Python) / Zod (TS) / serde (Rust) — single source of truth named here
 - **Persistence schema**: DDL or ORM model files
 - **Sample payloads**: At least one valid + one invalid example per contract, under `tests/fixtures/contracts/`
+- **Data lifecycle**: Classification, system of record, retention, deletion/export behavior, residency, and backup/restore expectations
+- **Schema evolution**: Forward/backward compatibility window, migration owner, backfill strategy, and rollback or roll-forward rule
 
 Include the entity-relationship sketch if the data model is non-trivial.
 
@@ -302,10 +334,10 @@ The second and third required diagrams live here.
 
 ### 10.1 External integrations
 
-| System | Purpose | Auth model | Rate limits | Failure mode | Owner |
-|--------|--------|-----------|-------------|--------------|-------|
-| Stripe | Subscription billing | API key (rotatable) | 100 rps | Circuit breaker → degraded checkout | … |
-| Resend | Transactional email | API key | 100/day free tier | Queue → retry | … |
+| System | Purpose | Auth model | Rate limits | Timeout / retry / idempotency | Failure mode | Owner |
+|--------|---------|------------|-------------|-------------------------------|--------------|-------|
+| Stripe | Subscription billing | API key (rotatable) | 100 rps | 5s / bounded exponential / idempotency key | Circuit breaker → degraded checkout | … |
+| Resend | Transactional email | API key | 100/day free tier | 5s / 3 attempts / message id | Queue → retry | … |
 
 ### 10.2 Required diagram — `data-flow` (audit diagram id: `data-flow`)
 
@@ -328,7 +360,7 @@ graph LR
   app[Our Worker] --> stripe[Stripe]
   app --> resend[Resend]
   app --> gh[GitHub App]
-  app --> anthropic[Anthropic API]
+  app --> llm[Configured LLM provider]
 ```
 
 The integration-surface diagram is the security review's anchor. Every node here is a threat model entry in §05 FR security blocks.
@@ -354,7 +386,29 @@ The integration-surface diagram is the security review's anchor. Every node here
 - Runbook per failure mode in `docs/runbooks/`
 - On-call rotation, escalation, SLA, SLO error budgets
 
-### 11.4 Atlas dashboard panels (manifesto v0.6 §07.5)
+### 11.4 Rollout and rollback
+
+- Release unit and dependency order
+- Feature-flag or compatibility strategy
+- Canary cohort, observation window, and promotion criteria
+- Rollback trigger, maximum rollback time, and data-recovery implications
+- Irreversible steps and the human approval required before each one
+
+### 11.5 Verification contract
+
+List commands exactly as they run from the declared repository root. A test ID without an executable command is not sufficient for an implementation agent.
+
+| Check | Command | Expected result | Required environment | Evidence retained |
+|-------|---------|-----------------|----------------------|-------------------|
+| Fast feedback | `<lint/type/unit command>` | Exit 0 | Local / no secrets | Terminal summary |
+| Acceptance | `<acceptance command>` | All mapped scenarios pass | Test environment | Test report path |
+| Build | `<build command>` | Reproducible artifact | Pinned toolchain | Artifact digest |
+| Security | `<scan command>` | No findings above threshold | Declared scanner | SARIF/report path |
+| Migration | `<dry-run command>` | Forward + rollback/roll-forward proven | Ephemeral DB | Migration log |
+
+If a check cannot run locally, name the CI job, required credentials, responsible owner, and how the agent can distinguish "not run" from "passed". Never treat an unavailable check as a pass.
+
+### 11.6 Atlas dashboard panels (manifesto v0.6 §07.5)
 
 Declare which metrics each of the four Atlas panels surfaces:
 
@@ -364,8 +418,8 @@ dashboard:
     - frs_landed_per_day
     - mutation_kill_rate_critical_modules
   latency:
-    - haiku_verifier_p95
-    - ultrareview_p95
+    - fast_verifier_p95
+    - deep_review_p95
   cost:
     - tokens_per_fr
     - monthly_burn_usd
@@ -391,6 +445,17 @@ Feature: FR-001 <title>
 
 Per `knowledge.discipline.acceptance`, scenarios in this section are **protected paths**. CODEOWNERS guards them; agents may write them, but may not silently delete or weaken them.
 
+### 12.1 Requirement traceability
+
+Maintain this matrix as the compact completion ledger. Every SHALL requirement maps to observable acceptance, executable verification, and production evidence. A row is complete only when all applicable cells contain durable IDs or paths.
+
+| Requirement | Acceptance scenario(s) | Test / eval | Verification command or CI job | Telemetry / SLO | Rollout gate | Status |
+|-------------|------------------------|-------------|--------------------------------|-----------------|--------------|--------|
+| FR-001 | AC-FR-001-01, AC-FR-001-02 | TST-001 | `<command>` | `metric.name` / SLO-001 | GATE-001 | planned |
+| NFR-001 | AC-NFR-001-01 | TST-PERF-001 | `<command>` | latency SLO | GATE-002 | planned |
+
+Use stable IDs. Do not infer completion from code presence alone; link the evidence that proves the behavior.
+
 ---
 
 ## §13 — Cost Envelope (audit section id: `13-cost-envelope`)
@@ -401,10 +466,10 @@ Per `knowledge.discipline.cost-discipline`, declare the project's monthly burn c
 |-------|-----------|-----------------|-------|
 | Fixed | Hosting (Workers / Modal / etc.) | $ N | Pinned-tier subscription |
 | Fixed | Observability (logs + traces) | $ N | Retention + cardinality |
-| Variable | LLM tokens (Opus / Sonnet / Haiku mix) | $ N | At expected request volume |
+| Variable | LLM tokens (frontier / balanced / economy mix) | $ N | At expected request volume |
 | Variable | DB ops (D1 reads/writes / Postgres) | $ N | |
 | Variable | Egress | $ N | |
-| Capex | Initial dev (Opus-tier composition) | $ N | One-time, architect compose phase |
+| Capex | Initial development (frontier-tier composition) | $ N | One-time, architect compose phase |
 
 **Per-FR cost ceilings**: stated in §05 FR blocks; this section is the rollup.
 
@@ -454,10 +519,13 @@ Before submitting this PRD to the architect, verify:
 - [ ] §06 NFR table has the canonical categories
 - [ ] §07 UI/UX section is present (even if "no UI surface")
 - [ ] §08 includes an `architecture` diagram with prose readback
+- [ ] §08 maps the verified repository/current behavior for brownfield or missions work
 - [ ] §09 names the data contract format and points to the schema files
+- [ ] §09 declares data lifecycle and schema-evolution/rollback rules
 - [ ] §10 includes both `data-flow` and `integration-surface` diagrams
-- [ ] §11 declares deployment, monitoring, incident response, Atlas dashboard panels
-- [ ] §12 lifts the full Gherkin set into protected-path scenarios
+- [ ] §10 declares timeout, retry, idempotency, and degraded behavior for each integration
+- [ ] §11 declares deployment, monitoring, incident response, rollout/rollback, exact verification commands, and Atlas dashboard panels
+- [ ] §12 lifts the full Gherkin set into protected-path scenarios and maps every SHALL requirement in the traceability table
 - [ ] §13 declares a monthly burn ceiling and per-FR cost rollup
 - [ ] §14 explicitly enumerates out-of-scope capabilities
 
@@ -465,6 +533,86 @@ A PRD passing every box above returns audit verdict `clean` with high confidence
 
 ---
 
-*PRD Template v3 — aligned to architect audit prompt 2026-05-28.*
+## Appendix B — Agent execution readiness
+
+This appendix is additive; it does not create a fifteenth audit section. Complete it before asking Codex, GPT-5.6, Claude Code, or another coding agent to implement the PRD. For a bounded delivery slice, copy only the relevant, approved facts into `PRD-EXECUTION-HANDOFF.md`.
+
+### B.1 Source-of-truth order
+
+List the authoritative inputs and the rule for conflicts. A recommended order is:
+
+1. Approved decisions and amendments recorded after the PRD version below
+2. This approved PRD and its explicit out-of-scope list
+3. Versioned API, event, persistence, and design contracts linked by the PRD
+4. The execution handoff, which may narrow scope but MUST NOT silently override items 1–3
+5. Existing implementation, tests, or tickets, treated as evidence rather than authority when they conflict
+
+Any material conflict is a blocker until the named owner decides it. Record the resolution in B.3.
+
+### B.2 Implementation scope and safety boundary
+
+```yaml
+agent_execution:
+  prd_path: "<path to this approved PRD>"
+  prd_version: "<exact approved version>"
+  repository_root: "<path>"
+  in_scope_paths: ["<path>"]
+  protected_paths: ["<path or none>"]
+  allowed_without_approval:
+    - read repository files and history
+    - edit in-scope local files
+    - run non-destructive verification commands listed in §11.5
+  requires_human_approval:
+    - external writes or messages
+    - destructive or irreversible actions
+    - production data or infrastructure changes
+    - new recurring cost or a material scope expansion
+  ambiguity_policy: "Ask only when the ambiguity changes product behavior, safety, public contracts, cost ceiling, or scope; otherwise record a reversible assumption."
+```
+
+Keep authorization concise and project-specific. Product requirements define the desired behavior; this block defines what an implementation request permits the agent to do.
+
+### B.3 Decision and assumption register
+
+| ID | Type | Question / assumption | Owner | Blocking? | Resolution / expiry | Affected requirements |
+|----|------|-----------------------|-------|-----------|---------------------|-----------------------|
+| DEC-001 | decision | `<choice and rationale>` | `<role>` | yes | `<resolution>` | FR-001 |
+| ASM-001 | assumption | `<reversible assumption>` | `<role>` | no | `<date or invalidation signal>` | FR-002 |
+
+Open questions that affect public behavior, data loss, security, compliance, cost ceilings, or irreversible architecture are blocking. Do not hide them in prose or let an implementation agent guess.
+
+### B.4 Delivery slices and concurrency
+
+| Slice | Outcome | Requirement IDs | Dependencies | In-scope paths | Verification | Parallel-safe with |
+|-------|---------|-----------------|--------------|----------------|--------------|--------------------|
+| SLICE-001 | `<reviewable outcome>` | FR-001 | none | `<paths>` | `<commands / gates>` | `<slice IDs or none>` |
+
+Each slice should produce a reviewable, verifiable increment. Two agents are parallel-safe only when their write sets do not overlap and their interface contract is already fixed.
+
+### B.5 Definition of done
+
+The project or slice is done only when:
+
+- [ ] The intended outcome is observable and every in-scope SHALL row in §12.1 has evidence
+- [ ] Relevant tests/evals were added or updated and all §11.5 commands passed (or are explicitly marked not run with owner and reason)
+- [ ] Public contracts, migrations, compatibility, security, observability, and cost budgets match the PRD
+- [ ] Rollout and rollback evidence meet §11.4 promotion criteria
+- [ ] The final diff contains no unrelated changes and no protected acceptance criterion was weakened
+- [ ] Remaining risks, assumptions, and follow-ups are named; unfinished work is not represented as complete
+
+### B.6 Completion report contract
+
+Require the implementing agent to report:
+
+1. Outcome delivered, mapped to requirement IDs
+2. Files and public contracts changed
+3. Verification commands run and their results
+4. Tests/evals not run, with the exact reason
+5. Rollout, rollback, security, data, and compatibility notes
+6. Residual risks, assumptions, and recommended follow-ups
+
+---
+
+*PRD Template v3.1 — v3 architect-audit contract preserved; agent-execution additions verified 2026-08-26.*
 *See `corpus/knowledge/PRD-AUDIT-GUIDE.md` for what each verdict means and how to respond to `guided` or `pause`.*
 *See `corpus/knowledge/exemplar-prds/` for worked examples that pass `clean`.*
