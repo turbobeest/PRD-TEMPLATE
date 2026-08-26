@@ -9,8 +9,9 @@ Copy this file to `AGENTS.md` at the target repository root and replace every pl
 - Linear ticket authoring standard: `<path to LINEAR-TICKET-TEMPLATE.md>`
 - Public API, event, data, and design contracts: `<paths>`
 - Architecture decisions: `<path>`
+- Harness profiles: `HARNESS-PROFILES.md`
 
-The PRD governs product behavior and out-of-scope boundaries. An approved Linear issue narrows that specification to one delivery outcome but must not silently override it. When implementing a ticket, do not expand scope to other PRD requirements. If authoritative sources conflict, stop and report the exact conflict to `<decision owner>`.
+The PRD governs product behavior and out-of-scope boundaries. An approved Linear issue narrows that specification to one delivery outcome but must not silently override it. The issue's `execution` block names the harness, model, skills, exact prompt, and verifier; do not substitute a different runtime or dump the full PRD into the prompt. When implementing a ticket, do not expand scope to other PRD requirements. If authoritative sources conflict, stop and report the exact conflict to `<decision owner>`.
 
 ## Repository map
 
@@ -28,7 +29,11 @@ The PRD governs product behavior and out-of-scope boundaries. An approved Linear
 - Preserve existing behavior unless the approved requirement explicitly changes it. Verify brownfield facts against code, tests, fixtures, traces, or screenshots before relying on them.
 - Prefer the smallest reversible change that satisfies the requirement. Keep unrelated cleanup and dependency upgrades out of the diff.
 - Follow the ticket's SDD constraints and TDD red → green → refactor contract. Tests are part of the implementation ticket, not deferred follow-up work.
+- Load the ticket's named skills before the first edit. Stop if a named skill is missing.
 - Never represent an unavailable or skipped check as passed. Report the command, status, and reason.
+- For UI-visible outcomes, attach desktop and mobile render proof plus a clean console. HTTP 200 is not done.
+- Do not close the issue. Fill the completion report and results-proven analysis for the named verifier.
+- Grok Build users are chat + preview only. If the assigned harness is `grok-build`, use `AGENTS.grok-build.example.md` and never ask that user to run commands.
 
 ## Setup and verification
 

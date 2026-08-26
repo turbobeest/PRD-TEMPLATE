@@ -246,6 +246,20 @@ def validate(path: Path, *, strict: bool = False) -> ValidationResult:
                 "Appendix B Linear ticket decomposition is recommended before ticket generation.",
             )
         )
+    if "## Appendix C — Harness and execution assignment" not in text:
+        warnings.append(
+            Issue(
+                "missing-harness-assignment",
+                "Appendix C harness/model/skill/prompt assignment is recommended before ticket generation.",
+            )
+        )
+    if "## Appendix D — Orchestrator, harness prep, and living tickets" not in text:
+        warnings.append(
+            Issue(
+                "missing-ticket-process",
+                "Appendix D orchestrator/harness-prep/living-backlog process is recommended before factory start.",
+            )
+        )
     if "### 12.1 Requirement traceability" not in text:
         warnings.append(
             Issue(

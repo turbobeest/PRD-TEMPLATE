@@ -1,0 +1,70 @@
+# Factory record (example)
+
+Copy to `FACTORY.md` in the product repository. This file is the program-level execution record. It is not a PRD. It names the **orchestrator** (the driving TUI), the **issue tracker**, and the **owner-authorized downselect** from `RESOURCE-CATALOG.md`.
+
+Replace every placeholder. Owner-approve the downselect before harness-prep tickets close.
+
+```yaml
+factory:
+  program: "<product or release name>"
+  prd: "docs/prd/<name>.md@<version>"
+  factory_version: "0.1"
+  status: draft | harness-prep | implementing | verifying | done
+  owner: "<human>"
+  last_updated: YYYY-MM-DD
+
+orchestrator:
+  tui: grok-build | claude-code | codex | cursor | pi | human
+  model: "<vendor.model>"
+  chosen_by: "<owner>"
+  chosen_on: YYYY-MM-DD
+  rationale: "<why this TUI is the driving force for this program>"
+  rejected:
+    - tui: "<id>"
+      reason: "<why not>"
+  issue_tracker: linear | jira | github-issues | markdown
+  tracker_project: "<id, key, or work/ticket-pack/>"
+  authorized_external_writes: ["none"]
+  replanning:
+    cadence: after-each-merge
+    may_rewrite: ["backlog"]
+    must_not_rewrite: ["in-progress"]
+    reopen_done: only-via-new-ticket
+    human_approval_for: ["scope-expansion", "security", "cost", "tracker-writes"]
+
+downselect:
+  catalog: RESOURCE-CATALOG.md
+  catalog_revision: "<date or content hash>"
+  catalog_ids:
+    - RES-tui-grok-build
+    - RES-model-grok-45
+    - RES-skill-design-ui
+    - RES-compute-grok-sandbox
+    - RES-tracker-github
+    - RES-qa-browser-smoke
+    - RES-memory-none
+  tuis: ["grok-build"]
+  models: ["xai.grok-4.5"]
+  skills: ["design-ui"]
+  hooks: []
+  memory: none
+  compute: ["grok-sandbox"]
+  network: cloud-default
+  trackers: ["github-issues"]
+  third_party: ["RES-qa-browser-smoke"]
+  blocked:
+    - id: "<catalog id>"
+      reason: "<owner reason>"
+
+prep:
+  tickets: [HARNESS-001, HARNESS-002, HARNESS-003, HARNESS-004, HARNESS-005, HARNESS-006]
+  calibration_ticket: examples/TKT-EXAMPLE.md
+  status: not-started
+  evidence: []
+```
+
+## Notes for this example
+
+This example downselect is what a **Grok Build–orchestrated, preview-only** program looks like: one TUI, one model class, GitHub as the write channel, no Linear API, no hooks, no memory graph, no paid third parties. A local Claude/Codex factory would approve more TUIs, skills, and hooks, and would usually keep Grok Build only for preview-provable slices.
+
+Change the downselect when the owner changes permission. Do not let an implementer "just use" a catalog entry that is not listed here.

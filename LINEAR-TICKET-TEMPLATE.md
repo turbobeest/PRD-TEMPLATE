@@ -2,6 +2,10 @@
 
 This is the compilation target for an approved PRD. Create one file per proposed Linear issue, review the complete ticket graph, and only then synchronize it to Linear. An implementation model receives one approved implementation ticket plus its explicitly linked contracts—not the full PRD as an undifferentiated prompt.
 
+The ticket is also the **execution assignment**. It names intensity, harness, model, compute knobs, skills, hooks, memory, catalog ids, exact prompt, stop conditions, authorized external writes, and the independent verifier. Prescriptions MUST be a subset of `FACTORY.md` downselect. `HARNESS-PROFILES.md` is the portable TUI contract. `TICKET-DEVELOPMENT-PROCESS.md` is the orchestrator / harness-prep / living-backlog contract.
+
+Intensity bands: `lite` (outcome + one proof + DoD), `standard` (this template with unused fields `n/a`), `strict` (standard + auditor + rollout proof). Escalate; do not start at max. Harness-prep work uses `HARNESS-PREP-TICKET-TEMPLATE.md`, not this file.
+
 Delete instructional prose when filling the ticket. Use `n/a — <reason>` only when a section genuinely does not apply. An unresolved decision affecting product behavior, safety, data, a public contract, compliance, cost, or irreversible architecture requires a blocking decision ticket; it is not an implementation assumption.
 
 ```yaml
@@ -22,10 +26,16 @@ linear:
   blocks: ["<temp or Linear issue id>"]
   related: ["<temp or Linear issue id>"]
 
+tracker:
+  system: linear | jira | github-issues | markdown
+  wave: "<N or n/a>"
+  parallel_safe_with: ["<temp id or none>"]
+
 source:
   prd_path: "<repository-relative path>"
   prd_version: "<exact approved version>"
   prd_revision: "<commit, content hash, or immutable document revision>"
+  factory: "FACTORY.md"
   functional_requirements: [FR-001]
   non_functional_requirements: [NFR-001]
   acceptance_scenarios: [AC-FR-001-01]
@@ -38,11 +48,48 @@ delivery:
   expected_write_set: ["<repository-relative path or glob>"]
   protected_paths: ["<path or none>"]
   rollout_gate: "<gate id or n/a>"
+
+execution:
+  intensity: lite | standard | strict
+  harness: grok-build | claude-code | codex | cursor | pi | human | none
+  harness_profile: "HARNESS-PROFILES.md#<harness>"
+  model: "<vendor.model>"
+  model_class: frontier | balanced | economy | n/a
+  role: implementer | verifier | auditor | parent
+  compute_profile:
+    effort: low | medium | high | max | n/a
+    latency_class: fast | default | slow | n/a
+    token_budget: "<N or n/a>"
+  skills: ["<harness-local skill name, in load order>"]
+  hooks: ["<hook name or none>"]
+  memory: none | "<system from downselect>"
+  catalog_ids: ["<RES-... from FACTORY.md downselect>"]
+  context: ticket+linked-contracts
+  verifier_harness: human | claude-code | codex | grok-build | cursor | pi
+  verifier_model: "<different class than model; different vendor when policy requires>"
+  exact_prompt: |
+    Implement approved issue <TEMP-ID> using only its stated scope and linked contracts.
+    Harness: <harness>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
+    Load skills in this order before any edit: <skill-1>, <skill-2>.
+    Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
+    Run the exact verification commands as the agent evidence actor.
+    For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
+    Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
+    Authorized external writes: none.
+    Stop and report if a blocking decision, missing skill, resource not in the factory downselect, conflicting source, or failed invariant appears.
+    Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
+  stop_conditions:
+    - "<condition that must halt implementation rather than invent a decision>"
+  authorized_external_writes: ["none"]
+  user_communication: chat-preview | local-tui | ide | ci-only
+  evidence_actor: agent | ci | human
 ```
 
-Before creating the Linear issue, convert the `linear` block into issue properties and relations. Preserve the `source` and `delivery` blocks in the issue description or a linked, versioned artifact so traceability survives synchronization. Apply labels explicitly to sub-issues when required.
+Before creating the Linear issue, convert the `linear` block into issue properties and relations. Preserve the `source`, `delivery`, and `execution` blocks in the issue description or a linked, versioned artifact so traceability survives synchronization. Apply labels explicitly to sub-issues when required.
 
-For a parent issue, retain the outcome, source coverage, child-ticket map, dependencies, acceptance rollup, and parent definition of done; mark implementation-only SDD/TDD fields `n/a — delivered by approved child issues`. A broad parent is a planning and coverage container, not an executable model task.
+For a parent issue, retain the outcome, source coverage, child-ticket map, dependencies, acceptance rollup, and parent definition of done; mark implementation-only SDD/TDD fields `n/a — delivered by approved child issues`. Set `execution.harness: none` and `execution.role: parent`. A broad parent is a planning and coverage container, not an executable model task.
+
+Generator, verifier, and auditor SHOULD be different model classes. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; a named verifier accepts or rejects.
 
 ## 1. Focused outcome
 
@@ -196,15 +243,21 @@ Mocking the unit under test or asserting implementation details instead of obser
 
 ### 6.4 Exact verification commands
 
-Run from `<repository root>` in this order. A check that cannot run is `not run`, never `passed`.
+Run from `<repository root>` in this order. A check that cannot run is `not run`, never `passed`. Name the **evidence actor** that actually runs each command (`agent`, `ci`, or `human`). HTTP 200, process-up, or a self-attested "tests passed" is not render proof.
 
-| Order | Check | Exact command / CI job | Expected result | Environment / credentials | Evidence retained |
-|-------|-------|------------------------|-----------------|---------------------------|-------------------|
-| 1 | Baseline / RED | `<command>` | `<specific expected failure>` | `<environment>` | `<output path>` |
-| 2 | Focused GREEN | `<command>` | New tests pass | Local / `<requirements>` | `<output>` |
-| 3 | Regression | `<command>` | Relevant suite passes | `<environment>` | `<report>` |
-| 4 | Static / build | `<lint, type, build command>` | Exit 0 / artifact produced | `<toolchain>` | `<report/digest>` |
-| 5 | NFR gate | `<security/perf/a11y/eval/migration command>` | `<threshold>` | `<environment>` | `<report>` |
+| Order | Check | Exact command / CI job | Expected result | Environment / credentials | Evidence actor | Evidence retained |
+|-------|-------|------------------------|-----------------|---------------------------|----------------|-------------------|
+| 1 | Baseline / RED | `<command>` | `<specific expected failure>` | `<environment>` | agent | `<output path>` |
+| 2 | Focused GREEN | `<command>` | New tests pass | Local / `<requirements>` | agent | `<output>` |
+| 3 | Regression | `<command>` | Relevant suite passes | `<environment>` | agent | `<report>` |
+| 4 | Static / build | `<lint, type, build command>` | Exit 0 / artifact produced | `<toolchain>` | agent | `<report/digest>` |
+| 5 | Render proof (UI) | `<desktop + mobile smoke or n/a>` | Visible content, clean console, no mobile overflow | `<preview or browser>` | agent | screenshots + json |
+| 6 | Interaction (UI) | `<click/type/key flow or n/a>` | Named Gherkin steps observed | `<preview or browser>` | agent | screenshot / trace |
+| 7 | Production-build smoke (UI) | `<built-output smoke vs dev baseline or n/a>` | No divergence / no MIME module failure | `<built preview>` | agent | screenshots + json |
+| 8 | Write-set | `<git diff --name-only vs allowed write set>` | Diff ⊆ allowed write set | Local | agent | path list |
+| 9 | NFR gate | `<security/perf/a11y/eval/migration command>` | `<threshold>` | `<environment>` | agent \| ci \| human | `<report>` |
+
+For `grok-build`, the agent is the only operator. Do not ask the chat user to run commands, open localhost, or paste logs. See `HARNESS-PROFILES.md#grok-build`.
 
 ## 7. Implementation sequence
 
@@ -238,6 +291,8 @@ Add ticket-local scenarios only when they clarify an approved requirement. New p
 - **Blocks**: `<issue ids and contract they depend on>`
 - **Related**: `<non-blocking issue ids>`
 - **Parallel-safe with**: `<issue ids or none; explain disjoint write sets / fixed interface>`
+- **Shared contract required first**: `<routes, schema, tokens, layout shell, or none>`
+- **Subagents**: `<allowed | forbidden>; non-overlapping write sets only after the shared contract exists`
 - **Merge / release order**: `<order and compatibility rule>`
 
 The absence of a declared dependency means the ticket can be scheduled independently; verify that claim against its write set and contracts.
@@ -255,12 +310,15 @@ The absence of a declared dependency means the ticket can be scheduled independe
 
 - [ ] The focused outcome and every linked acceptance scenario are demonstrably satisfied
 - [ ] RED evidence was observed for the intended reason, then focused GREEN and required regression/NFR checks passed
+- [ ] UI-visible behavior has desktop and mobile render proof with a clean console; production-build smoke did not diverge from dev
 - [ ] SDD interfaces, data, failures, security, performance, observability, accessibility, compatibility, and cost constraints are implemented where applicable
 - [ ] Contracts, tests/evals, migrations, fixtures, telemetry, runbooks, and documentation changed with the behavior
 - [ ] Rollout and rollback evidence meet the stated gate
-- [ ] The final diff stays within scope, contains no unrelated cleanup, and does not weaken protected tests or acceptance criteria
+- [ ] The final diff stays within the allowed write set, contains no unrelated cleanup, and does not weaken protected tests or acceptance criteria
 - [ ] Verification evidence is linked; every not-run check has an owner, reason, and disposition
+- [ ] Execution followed the named harness, model, skills, and exact prompt; unauthorized external writes were not performed
 - [ ] Residual risks and follow-ups are explicit; no unfinished work is represented as complete
+- [ ] §14 results-proven analysis is complete; the named verifier has accepted; the implementer did not self-close
 
 ## 12. Required completion report
 
@@ -269,8 +327,57 @@ The implementer or model MUST report:
 1. Outcome delivered, mapped to the Linear issue and PRD source IDs
 2. SDD summary: files, components, contracts, migrations, and observable behavior changed
 3. TDD evidence: RED signal, GREEN/regression/NFR commands, and results
-4. Checks not run, with the exact reason and responsible owner
-5. Rollout, rollback, security, data, compatibility, observability, and cost notes
-6. Residual risks, assumptions, and recommended follow-up tickets
+4. Render/interaction/production-build proof for UI-visible outcomes, or `n/a` with reason
+5. Checks not run, with the exact reason and responsible owner
+6. Write-set confirmation (paths changed vs allowed) and unauthorized-write confirmation
+7. Rollout, rollback, security, data, compatibility, observability, and cost notes
+8. Residual risks, assumptions, and recommended follow-up tickets
 
-Do not close the issue while a blocking decision, required check, migration proof, acceptance scenario, or definition-of-done item remains open.
+Do not close the issue while a blocking decision, required check, migration proof, acceptance scenario, verifier rejection, or definition-of-done item remains open.
+
+## 13. Execution assignment
+
+Restate the YAML `execution` block in prose so a reviewer who only reads the Linear description still sees the assignment.
+
+- **Harness / profile**: `<id>` — `<why this harness can prove the outcome>`
+- **Intensity**: `lite` | `standard` | `strict`
+- **Implementer model / class / role**: `<vendor.model>` / `<class>` / implementer
+- **Compute profile**: effort / latency / token budget, or `n/a` if this TUI has no knob
+- **Skills to load before first edit**: `<ordered list; stop if a named skill is missing>`
+- **Hooks / memory**: `<from downselect, or none>`
+- **Catalog ids used**: `<RES-... subset of FACTORY.md>`
+- **Context policy**: ticket + linked contracts only; do not load the full PRD to broaden scope
+- **Exact prompt**: the literal `execution.exact_prompt` text; do not paraphrase at runtime
+- **Stop conditions**: `<copied from YAML>`
+- **Authorized external writes**: `<none | github-pr | linear-comment | deploy | ...>`
+- **User communication**: `<chat-preview | local-tui | ide | ci-only>` — Grok Build MUST be `chat-preview`
+- **Verifier**: `<harness + model>`, different class from the implementer, `role: verifier`, no implementation
+- **Rejected harnesses**: `<which were considered and why they cannot prove this outcome>`
+
+Parent tickets set harness `none` and list the child implementation assignments.
+
+## 14. Results-proven analysis
+
+Not a self-attestation. Fill from artifacts at completion. A named verifier of a different model class accepts or rejects. The implementer may not close the issue.
+
+| Gate | Command / artifact | Result | Why this proves the outcome |
+|------|--------------------|--------|-----------------------------|
+| RED | `<command + excerpt>` | `<intended failure>` | Failed for the named missing behavior, not env/compile noise |
+| GREEN | `<command>` | `<pass>` | Focused tests for this slice |
+| Regression / NFR | `<command>` | `<threshold>` | Did not break protected behavior |
+| Render desktop | `<screenshot>` | inspected | Real content; not blank; no overlap |
+| Render mobile | `<screenshot ~390×844>` | inspected | No horizontal overflow; usable targets |
+| Console | `<smoke json>` | no uncaught errors | Runtime/module/hydration failures are not done |
+| Interaction | `<flow artifact>` | scenario observed | Named Gherkin steps, not inferred from unit tests |
+| Production build | `<built smoke vs baseline>` | no divergence | Dev-only success is not done |
+| Write set | `<diff path list>` | ⊆ allowed | No protected-path or scope expansion |
+| External writes | `<log or none>` | authorized only | No surprise PRs, tickets, or deploys |
+| Verifier | `<accept/reject note>` | pending → accepted | Implementer did not self-close |
+
+Adversarial questions the verifier MUST answer:
+
+1. What would make a reviewer reject this as incomplete?
+2. Which protected scenario is still unproven?
+3. Did the diff stay inside the write set?
+4. Was any check marked passed that was actually `not run`?
+5. Did the implementer follow the named skills and exact prompt, or substitute a broader PRD dump?
