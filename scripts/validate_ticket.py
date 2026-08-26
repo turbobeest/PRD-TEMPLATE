@@ -71,6 +71,7 @@ PROCESS_HEADINGS = (
     "## 7. Living backlog — replan protocol",
     "## 8. Close qualifications",
     "## 9. Overkill test",
+    "## 10. Semantic pack validator",
 )
 
 FACTORY_TOKENS = (

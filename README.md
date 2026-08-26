@@ -1,214 +1,415 @@
-# PRD-TEMPLATE
+# PRD → Factory → Tickets
 
-An audit-conformant Product Requirements Document designed to compile into extremely detailed, focused Linear issues for Specification-Driven Development (SDD), Test-Driven Development (TDD), and robustly evidenced delivery.
+A portable architecture for specifying a product once, then driving implementation with an owner-chosen **orchestrator**, an authorized **harness**, and **deterministic tickets** that stay honest as the code changes.
 
-The PRD is the authoritative product and system specification corpus. It is deliberately comprehensive and is **not** intended to be handed wholesale to an implementation model. After approval, it is exploded into a reviewed graph of Linear parent issues, focused vertical sub-issues, and explicit blocking relations. A coding model receives one approved implementation issue plus its precisely linked contracts. That issue names the **harness**, **model**, **skills**, **exact prompt**, and **independent verifier**.
+This repository is not an app. It is the contract between:
 
-Version 3.2 preserves the upstream v3 architect-audit contract—14 numbered sections and three named diagrams—and the v3.1 Linear decomposition contract, while adding per-ticket execution assignment and a results-proven evidence bar that Grok Build, Claude Code, Codex, and Cursor can all run.
+1. a comprehensive Product Requirements Document
+2. the factory that will build from it (TUI, models, skills, compute, tracker)
+3. the Linear / Jira / GitHub / markdown tickets a coding agent actually receives
 
-## Artifact flow
+It is designed so Claude Code, Codex, Grok Build, Cursor, Pi, or a human can all play **orchestrator** or **implementer** without the PRD becoming a vendor prompt dump.
 
-```mermaid
-flowchart LR
-  prd[Approved PRD] --> orch[Owner picks orchestrator]
-  orch --> prep[Harness-prep tickets]
-  prep --> compile[Ticket decomposition]
-  compile --> review[Human-reviewed ticket pack]
-  review --> project[Issue tracker or markdown pack]
-  project --> parent[Parent issue: FR or capability]
-  parent --> slice[Sub-issue: focused vertical outcome]
-  slice --> agent[Assigned TUI + model]
-  agent --> evidence[Tests, render proof, rollout evidence]
-  evidence --> replan[Orchestrator replans backlog]
-  replan --> trace[PRD traceability ledger]
-```
+**Status.** v3.2 on this branch is the architecture we want Codex and Claude to adjudicate next. The 14-section PRD audit is frozen. Everything else is additive factory process.
 
-The PRD defines the whole product contract. Parent issues organize capability delivery. Implementation sub-issues carry one independently reviewable outcome, its local SDD contract, TDD sequence, exact checks, and definition of done.
+---
 
-## What's here
+## Thesis
 
-| File | Purpose |
-|------|---------|
-| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.2 PRD, architect audit, Linear decomposition, and harness-assignment contract |
-| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | SDD/TDD/execution compilation target for each proposed Linear issue |
-| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | Portable Grok Build, Claude Code, Codex, Cursor, Pi, and human runtime contracts |
-| [`TICKET-DEVELOPMENT-PROCESS.md`](TICKET-DEVELOPMENT-PROCESS.md) | Orchestrator selection, catalog → downselect, harness-prep wave, living backlog |
-| [`FACTORY.example.md`](FACTORY.example.md) | Per-program orchestrator + owner-authorized resource downselect |
-| [`RESOURCE-CATALOG.example.md`](RESOURCE-CATALOG.example.md) | Living SOTA universe schema (not permission) |
-| [`HARNESS-PREP-TICKET-TEMPLATE.md`](HARNESS-PREP-TICKET-TEMPLATE.md) | Factory-enabling tickets that block product work |
-| [`AGENTS.example.md`](AGENTS.example.md) | Repository guidance for agents implementing an approved Linear issue |
-| [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Grok Build overlay: chat+preview user, skills, agent-run QA |
-| [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration example of a fully assigned Grok Build implementation ticket |
-| [`scripts/validate_prd.py`](scripts/validate_prd.py) | Dependency-free structural PRD validator with human and JSON output |
-| [`scripts/validate_ticket.py`](scripts/validate_ticket.py) | Ticket execution-contract validator (headings, YAML, harness profiles) |
-| [`tests/test_validate_prd.py`](tests/test_validate_prd.py) | Regression tests protecting the machine-read PRD contract |
-| [`tests/test_validate_ticket.py`](tests/test_validate_ticket.py) | Regression tests protecting the ticket execution contract |
+The PRD is the product. The factory is a user choice. A ticket is one frozen, provable outcome.
 
-## Three quality gates
+- Handing the full PRD to an implementation model is how scope explodes.
+- Naming a TUI without proving it can produce evidence is how factories fake rigor.
+- Writing forty identical max-prescription tickets is ceremony, not control.
+- Never replanning the backlog is waterfall with extra YAML.
+- Rewriting in-progress tickets underfoot is chaos.
 
-1. **PRD audit gate**: all 14 exact section IDs, all three diagram IDs, machine-readable declarations, complete FR/NFR contracts, acceptance scenarios, and operational/cost boundaries are present.
-2. **Linear decomposition gate**: every SHALL requirement and protected acceptance scenario maps to reviewed tickets; the ticket graph is focused, complete, dependency-aware, acyclic, and free of unresolved blocking decisions.
-3. **Delivery gate**: one approved implementation ticket proves its SDD behavior through TDD RED → GREEN → REFACTOR evidence, regression/NFR checks, rollout/rollback gates, and a binary definition of done.
-4. **Execution gate**: that ticket names harness, model, skills, exact prompt, authorized writes, and an independent verifier; UI-visible work has render/interaction/production-build proof; the implementer did not self-close.
-5. **Factory gate**: owner chose an orchestrator; catalog was downselected; harness-prep (including calibration) passed; orchestrator replans backlog after each close.
-
-Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete. Passing the implementer's tests does not imply the verifier has accepted. A factory with no calibration slice is not ready to author product tickets.
-
-## Recommended workflow
-
-1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, `HARNESS-PROFILES.md`, `TICKET-DEVELOPMENT-PROCESS.md`, `FACTORY.example.md`, `RESOURCE-CATALOG.example.md`, `HARNESS-PREP-TICKET-TEMPLATE.md`, `scripts/validate_prd.py`, and `scripts/validate_ticket.py` into the product repository, preserving their relative paths.
-2. Draft the PRD from product evidence, repository facts, contracts, architecture decisions, and stakeholder input.
-3. Resolve blocking decisions, approve the PRD version, and validate it:
-
-   ```bash
-   python scripts/validate_prd.py docs/prd/my-product.md
-   python scripts/validate_prd.py --strict docs/prd/my-product.md
-   ```
-
-4. Owner records the **orchestrator** (driving TUI/model) and **downselect** in `FACTORY.md`. Refresh `RESOURCE-CATALOG.md` first. See `TICKET-DEVELOPMENT-PROCESS.md`.
-5. Close the **harness-prep wave** (`HARNESS-001`–`006`), including a calibration slice. Do not author product tickets until calibration proves implementer + verifier.
-6. The orchestrator generates a **draft local ticket pack** with intensity bands, wave schedule, and execution mix from the downselect. Do not write to Linear/Jira/GitHub during generation.
-7. Review coverage, vertical slicing, parallel vs sequential waves, unused-field `n/a` honesty, and exact prompts.
-8. Obtain product and technical approval. Create tracker issues only if `authorized_external_writes` allows it (markdown pack is valid).
-9. Give one approved implementation issue plus linked contracts to the assigned TUI. Do not dump the full PRD.
-10. Close only after the verifier accepts. The orchestrator then **replans the backlog** (`TICKET-DEVELOPMENT-PROCESS.md` §7). In-progress tickets stay frozen.
-
-Ticket creation, updates, comments, and status changes are external writes. Keep generation and review separate from tracker synchronization.
-
-## Linear mapping
-
-The default decomposition uses:
-
-- A **Linear project** for the approved PRD delivery scope or release.
-- A **parent issue** for each substantial functional requirement or cohesive capability.
-- **Sub-issues** for focused vertical outcomes that include behavior, implementation, tests/evals, telemetry, and required contract/documentation changes.
-- Explicit **blocked by / blocks relations** for sequencing. Parent/sub-issue structure represents containment, not dependency.
-- A standard issue template to preserve required properties and description structure.
-
-Linear supports issue templates with default properties, parent/sub-issue hierarchies, and explicit blocking relations. Sub-issues inherit some parent properties, including team, priority, and project, but labels are not inherited—apply them explicitly when needed. See [Linear issue templates](https://linear.app/docs/issue-templates), [parent and sub-issues](https://linear.app/docs/parent-and-sub-issues), and [issue relations](https://linear.app/docs/issue-relations).
-
-Avoid horizontal handoff tickets such as “build database,” “implement API,” and “write tests.” Prefer a vertical issue such as “A signed-in owner can revoke an active API key and receives an auditable confirmation.” Its ticket contains the relevant schema/API changes, TDD tests, security/observability rules, and evidence.
-
-## Ticket contract
-
-Every implementation issue created from `LINEAR-TICKET-TEMPLATE.md` includes:
-
-- Immutable PRD version/revision and FR/NFR/acceptance/decision traceability
-- One observable outcome, explicit boundaries, expected write set, and verified current-state evidence
-- A focused SDD contract covering behavior, components, interfaces, data/control flow, invariants, error/degraded states, compatibility, and relevant NFRs
-- A TDD inventory and RED → GREEN → REFACTOR sequence with fixtures, boundaries, exact commands, evidence actors, and required thresholds
-- Intensity band (`lite` / `standard` / `strict`) and compute knobs (`n/a` when the TUI has none)
-- Catalog ids drawn only from the factory downselect
-- Harness / model / skill / exact-prompt assignment plus an independent verifier
-- Protected Gherkin acceptance scenarios and production evidence
-- Blocking/blocked/related issues, parallel-safety claims, merge/release ordering, rollout, and rollback
-- A binary definition of done, required completion report, and results-proven analysis
-
-Parent issues are planning and coverage containers unless the FR is genuinely small enough to remain one implementation unit. Do not assign a broad parent issue to a coding model while its focused delivery slices remain undefined.
-
-## Grok Build
-
-Grok Build is a first-class implementation harness for this template. The product user is in the Grok chat UI and a live preview. They have no shell. The agent is the only operator, so tickets assigned to `grok-build` must be executable without asking that user to run commands.
-
-Read [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) and [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) before generating or implementing tickets for this harness. [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) is the calibration for how detailed an assigned ticket should be.
-
-### Author or revise the PRD
+The list of tickets may change. **The ticket currently being executed may not**, except by cancel-and-replace.
 
 ```text
-Read PRD-TEMPLATE.md and the evidence in <paths>. Draft or revise the PRD while preserving all section and diagram IDs. Report blocking decisions instead of inventing facts. Do not implement product code. Do not write to Linear.
+Approved PRD
+    │
+    ▼
+Owner picks ORCHESTRATOR          ← driving TUI + model (user-defined)
+    │
+    ▼
+Refresh RESOURCE CATALOG          ← living SOTA universe (not permission)
+    │
+    ▼
+Owner DOWNSELECT                  ← FACTORY.md, blast-radius limit
+    │
+    ▼
+Harness-prep tickets              ← prove the factory, including calibration
+    │
+    ▼
+Orchestrator authors ticket pack  ← intensity + waves + exact prompts
+    │
+    ▼
+Human review + semantic pack gate
+    │
+    ▼
+Sync to Linear / Jira / GitHub / markdown
+    │
+    ▼
+Implementer runs ONE frozen ticket
+    │
+    ▼
+Independent verifier accepts evidence
+    │
+    ▼
+Orchestrator REPLANS the backlog  ← living tickets
 ```
 
-### Draft the ticket pack
+---
+
+## Who this is for
+
+| You | Use this |
+|-----|----------|
+| Product / tech lead writing a serious PRD | `PRD-TEMPLATE.md` |
+| Owner choosing “what drives development” | `FACTORY.example.md` + process §3 |
+| Orchestrator TUI decomposing work | `TICKET-DEVELOPMENT-PROCESS.md` |
+| Implementer TUI executing one issue | `LINEAR-TICKET-TEMPLATE.md` + `HARNESS-PROFILES.md` |
+| Someone closing a ticket | §14 results-proven analysis + independent verifier |
+| CI / another agent checking the pack | `scripts/validate_*.py` |
+
+If you want a weekend clone of a toy app, this is too much. If you want multiple TUIs to build the same product without drifting, this is the point.
+
+---
+
+## Artifact map
+
+| File | Layer | Job |
+|------|-------|-----|
+| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Product | 14-section architect-audit PRD + appendices B–D |
+| [`TICKET-DEVELOPMENT-PROCESS.md`](TICKET-DEVELOPMENT-PROCESS.md) | Factory process | Orchestrator, catalog, prep, intensity, replan |
+| [`FACTORY.example.md`](FACTORY.example.md) | Program record | Copy to `FACTORY.md`: driving TUI + downselect |
+| [`RESOURCE-CATALOG.example.md`](RESOURCE-CATALOG.example.md) | Universe | Dated SOTA capabilities. Not permission. |
+| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | TUI runtime | What Grok Build / Claude / Codex / Cursor / Pi / human can *prove* |
+| [`HARNESS-PREP-TICKET-TEMPLATE.md`](HARNESS-PREP-TICKET-TEMPLATE.md) | Prep tickets | Factory-enabling work that blocks product tickets |
+| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Dev tickets | SDD + TDD + execution assignment + results-proven close |
+| [`AGENTS.example.md`](AGENTS.example.md) | Repo overlay | Short working agreement for any coding agent |
+| [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Repo overlay | Chat + preview user; agent-run QA |
+| [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration | Density target for one Grok Build implementation ticket |
+| [`examples/ticket-pack/`](examples/ticket-pack) | Calibration | Full mini-pack the semantic validator must pass |
+| [`examples/replan/TEMPLATE.md`](examples/replan/TEMPLATE.md) | Living backlog | What the orchestrator writes after each close |
+| [`scripts/validate_prd.py`](scripts/validate_prd.py) | Gate 1 | PRD structure (14 IDs, diagrams, FR blocks) |
+| [`scripts/validate_ticket.py`](scripts/validate_ticket.py) | Gate 2–4 | Ticket headings, execution YAML, process doc |
+| [`scripts/validate_ticket_pack.py`](scripts/validate_ticket_pack.py) | Gate 5 | Prep wave, catalog subset, disjoint waves, acyclic graph |
+
+---
+
+## Five gates
+
+Passing an earlier gate never implies a later one.
+
+| # | Gate | Passes when |
+|---|------|-------------|
+| 1 | **PRD audit** | All 14 section IDs, 3 diagrams, FR/NFR/acceptance/cost/out-of-scope |
+| 2 | **Decomposition** | Every SHALL maps to a vertical ticket; graph is acyclic; no §14 leakage |
+| 3 | **Factory** | Owner chose orchestrator; catalog downselected; HARNESS-001…006 accepted, including calibration |
+| 4 | **Execution** | Each implementation ticket names harness, model, skills, prompt, verifier; unused fields are `n/a` |
+| 5 | **Delivery** | RED→GREEN evidence, render/interaction/production-build proof for UI, write set honored, **verifier accepted**, orchestrator replanned backlog |
+
+HTTP 200 is not done. “Tests passed” from the implementer is not close. A skipped check is `not run`.
+
+---
+
+## Roles (do not collapse)
+
+| Role | Authority | Must not |
+|------|-----------|----------|
+| **Owner** (human) | Chooses orchestrator, approves downselect and tracker writes | Let a model take irreversible calls |
+| **Orchestrator** (one TUI + model) | Decompose, assign, schedule waves, replan backlog | Implement every ticket; edit in-progress work; mark done |
+| **Implementer** | Execute one approved ticket | Close the issue; dump the full PRD into context |
+| **Verifier** | Accept/reject the evidence pack | Be the same model class as the implementer |
+| **Auditor** (optional) | Sample factory drift, cost, security | Secretly become the orchestrator |
+
+The orchestrator is the driving force of development. That is a **user-defined option**, recorded in `FACTORY.md`. It is not inferred from whoever coded the first slice.
+
+---
+
+## PRD skeleton (frozen audit)
+
+Keep these IDs. They are the architect-audit contract.
+
+| ID | Section |
+|----|---------|
+| `§00` | Front matter (direction, stack, model-diversity roles) |
+| `01-vision` | Problem, personas, anti-persona, metric + baseline |
+| `02-stakeholders` | Role / human / authority |
+| `03-glossary` | Project-specific meanings |
+| `04-user-personas` | Concrete flows and anti-personas |
+| `05-functional-requirements` | Per-FR Gherkin, budgets, security, eval, observability |
+| `06-non-functional-requirements` | Cross-cutting + verifying tests |
+| `07-ui-ux` | Flows and states, or “no UI” |
+| `08-system-architecture` | Stack pins, brownfield map, `architecture` diagram |
+| `09-data-model` | Schemas, lifecycle, evolution |
+| `10-integration-surface` | Externals + `data-flow` + `integration-surface` |
+| `11-operational-concerns` | Deploy, verify commands, rollout/rollback |
+| `12-acceptance-scenarios` | Protected Gherkin + traceability ledger |
+| `13-cost-envelope` | Burn ceiling |
+| `14-out-of-scope` | Explicit anti-requirements |
+
+Appendices (not audit sections): **A** checklist, **B** Linear/ticket decomposition, **C** harness execution, **D** orchestrator / prep / living tickets.
+
+The PRD does **not** choose Claude vs Codex vs Grok Build. That would make the product spec unportable.
+
+---
+
+## Three resource layers
+
+Anti-overkill rule. Do not paste the universe into a ticket.
 
 ```text
-Read the approved PRD, LINEAR-TICKET-TEMPLATE.md, and HARNESS-PROFILES.md.
-Generate a draft Linear ticket pack under work/linear-ticket-pack.
-Preserve every source ID. Use vertical outcome slices.
-Every implementation ticket must include SDD, TDD, exact verification commands with evidence actors, an execution block (harness, model, skills, exact prompt, stop conditions, authorized external writes, independent verifier), and a results-proven analysis section.
-Assign grok-build only to preview-provable web slices. Name Grok Build skills in load order. Use user_communication: chat-preview.
-Report coverage gaps, dependency cycles, and tickets that cannot be proven in this harness.
-Do not implement code or write to Linear.
+RESOURCE-CATALOG.md     what exists in the world (dated, researched)
+        ↓ owner
+FACTORY.md downselect   what THIS program is allowed to use
+        ↓ orchestrator
+one ticket catalog_ids  what THIS outcome actually uses
 ```
 
-### Implement one approved ticket
+Catalog rows expire after 90 days unverified. Assigning a `blocked` or non-downselected `RES-*` id fails the pack validator.
 
-```text
-Implement approved Linear issue TEAM-123 using only its stated scope, linked contracts, and exact_prompt.
-Load the named skills before any edit. Follow SDD and TDD RED → GREEN → REFACTOR.
-You are the evidence actor: run the exact verification commands, capture desktop and mobile render proof, inspect both screenshots, and smoke the production build against the dev baseline.
-Do not expand scope from the broader PRD. Do not ask the user to run commands. Authorized external writes: none unless the ticket lists them.
-Return the completion report and §14 results-proven analysis. Do not close the issue.
-```
+TUIs, models, skills, hooks, memory, compute, network, trackers, and third-party QA tools are catalog **classes**. Hooks that only exist in Claude Code are not assigned to Codex. Memory graphs are optional; most slices should not depend on one being warm.
 
-### Verify without implementing
+---
 
-```text
-Verify approved Linear issue TEAM-123 as an independent verifier.
-Use only the ticket, linked contracts, diff, and evidence pack.
-Confirm RED was for the intended reason, GREEN/regression/NFR passed, render proof matches the scenarios, the diff stays inside the write set, and no skipped check is marked passed.
-Do not implement. Accept or reject with the exact failing gate.
-```
+## Harness-prep wave (blocks product work)
 
-Grok Build should not receive parent/planning issues, air-gapped or corp-SSH-only work, or tickets whose only proof lives on the user's laptop.
+Default set; delete only with `n/a — reason`.
 
-## Codex and GPT-5.6
+| ID | Outcome |
+|----|---------|
+| HARNESS-001 | Orchestrator recorded |
+| HARNESS-002 | Catalog refreshed; downselect owner-approved |
+| HARNESS-003 | Named skills/hooks actually load |
+| HARNESS-004 | Compute + network proven in the real environment |
+| HARNESS-005 | Tracker project or markdown pack path exists |
+| HARNESS-006 | **Calibration slice** through implementer + verifier |
 
-Codex can help at two different stages, with different inputs and authority.
+If HARNESS-006 fails, stop. Do not author forty product tickets on a factory that cannot add a note to a list.
 
-### Draft the ticket pack
+---
 
-From the repository root:
+## How a development ticket is prescribed
+
+Each executable ticket is custom to the software, **not** a clone of the max template.
+
+**Intensity** (escalate; do not start at max):
+
+| Band | When | Required |
+|------|------|----------|
+| `lite` | Docs, copy, obvious bug | Outcome, write set, one proof, DoD |
+| `standard` | Default vertical slice | Full ticket template; unused fields `n/a — reason` |
+| `strict` | Auth, data, money, secrets, public contract, irreversible migration | Standard + auditor + rollout proof |
+
+**Mix the orchestrator must consider**, and may omit:
+
+TUI/harness · pinned `vendor.model` · effort/latency/token budget (`n/a` if the TUI has no knob) · skills in load order · hooks · memory · exact prompt · tests + evidence actor · wave + disjoint write set · verifier · close qualifications.
+
+Some tickets need **less**. Some need **more** (device farm, legal, formal eval) — add a named catalog resource; do not invent a side channel.
+
+Parents are planning containers (`harness: none`). Never give a parent to an implementer while children are undefined.
+
+---
+
+## Parallel vs sequential
+
+Waves, not vibes.
+
+1. Shared contract first (schema, routes, tokens, layout, public interfaces).
+2. A **wave** is tickets whose write sets do not overlap.
+3. Two tickets that touch the same file are sequential.
+4. Parent/sub-issue is containment. `blocked_by` is ordering.
+5. The pack README publishes the wave map.
+
+`validate_ticket_pack.py` fails the pack when two product tickets in the same wave have overlapping write-set globs (`src/components/notes/**` overlaps `src/components/notes/NoteEditor.tsx`).
+
+---
+
+## Living backlog
+
+After every accepted close, and on any finding that invalidates an assumption, the orchestrator re-reads the backlog.
+
+| May rewrite | Must not touch without owner |
+|-------------|------------------------------|
+| Backlog (not started) | In-progress outcome / write set / acceptance |
+| Split, drop, re-intensity | Done work (reopen only as a new ticket) |
+| Reassign harness when proof failed | PRD scope, secrets, production, new recurring cost |
+
+In-progress freeze: cancel-and-replace, do not edit underfoot. Record: `examples/replan/TEMPLATE.md`.
+
+Phrase to keep: **a non-deterministic list of deterministic tickets.**
+
+---
+
+## Tracker adapters
+
+Generation always happens in markdown. Creating issues is an authorized external write.
+
+| Tracker | Containment | Sequencing |
+|---------|-------------|------------|
+| Linear | parent / sub-issue | blocked by |
+| Jira | epic / parent | “is blocked by” |
+| GitHub Issues | issue + task list | body links until native blocking exists |
+| Markdown pack | directory + README | YAML `blocked_by` |
+
+Corp-SSH / air-gap programs stay on the markdown pack.
+
+---
+
+## Harness profiles (implementer runtimes)
+
+Pick the TUI that can **prove** the outcome.
+
+| ID | User sees | Assign when |
+|----|-----------|-------------|
+| `grok-build` | Chat + live preview, no shell | Previewable web slice; agent is the only operator |
+| `claude-code` | Local TUI + checkout | Skills/hooks, local toolchains, repo surgery |
+| `codex` | Codex CLI / IDE | One approved issue, GPT-class implementer |
+| `cursor` | IDE pair | Human accepting diffs interactively |
+| `pi` | Local TUI | Only if downselected and installed |
+| `human` | Judgment | Access-gated, irreversible, legal, hardware |
+| `none` | — | Parent / planning container |
+
+Grok Build specifics that break tickets written for a local developer: never ask the user to run commands; desktop + mobile render proof; production-build smoke vs dev baseline; auth/DB off unless a SHALL names them; no invented `imagine_*` tools.
+
+---
+
+## End-to-end workflow
+
+1. Copy the templates into the product repo (paths preserved).
+2. Draft and approve the PRD. `python scripts/validate_prd.py --strict docs/prd/app.md`
+3. Owner fills `FACTORY.md` (orchestrator + downselect). Refresh the catalog first.
+4. Close HARNESS-001…006. Calibration must pass.
+5. Orchestrator writes `work/ticket-pack/` with waves and intensity.
+6. `python scripts/validate_ticket_pack.py work/ticket-pack --factory FACTORY.md`
+7. Human review. Tracker sync only if authorized.
+8. Implementer gets **one** issue + linked contracts + the literal `exact_prompt`.
+9. Verifier accepts or rejects. Implementer does not close.
+10. Orchestrator writes a replan record. Backlog updates. Next wave.
+
+---
+
+## Validators
 
 ```bash
-codex "Read the approved PRD at docs/prd/my-product.md and LINEAR-TICKET-TEMPLATE.md. Generate a draft Linear ticket pack under work/linear-ticket-pack. Preserve every source ID, use vertical outcome slices, include SDD/TDD and exact verification contracts, report coverage gaps and dependency cycles, and do not implement code or write to Linear."
-```
-
-The generator may read the full approved PRD because its task is decomposition. The pack remains a draft until humans approve it.
-
-### Implement one approved ticket
-
-```bash
-codex "Implement approved Linear issue TEAM-123 using only its stated scope and linked contracts. Follow its SDD constraints and TDD sequence, run its exact verification contract, and return the required completion report. Do not expand scope from the broader PRD."
-```
-
-Keep repository-wide working agreements in `AGENTS.md`; keep product-wide detail in the PRD; keep task-specific behavior and evidence in the Linear issue. This aligns with current OpenAI guidance to give Codex a clear goal, relevant context, constraints, and definition of done, while keeping reusable repository instructions practical and concise. References: [GPT-5.6 model guidance](https://developers.openai.com/api/docs/guides/latest-model), [Codex best practices](https://learn.chatgpt.com/guides/best-practices), and [Codex `AGENTS.md` guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
-
-## Using the authoring template in other tools
-
-The provider-neutral flow is the same in Claude Code, Codex, Grok Build, Cursor, or another capable model:
-
-1. Use the full template and product evidence to author/audit the PRD.
-2. Use the approved PRD plus `LINEAR-TICKET-TEMPLATE.md` and `HARNESS-PROFILES.md` to generate a draft ticket pack with execution assignment.
-3. Review and synchronize the pack to Linear.
-4. Give the implementation model one approved issue plus linked contracts, using that issue's exact prompt. Do not dump the full PRD.
-
-Tool conventions change. The authoring, decomposition, ticket, and execution contracts remain portable; only the context-loading and Linear synchronization mechanisms should need adjustment.
-
-## Validator and CI
-
-The validator uses only the Python standard library:
-
-```bash
-# Structural check for the canonical template and work-in-progress PRDs
+# PRD structure (canonical template should PASS; --strict fails placeholders)
 python scripts/validate_prd.py PRD-TEMPLATE.md
-
-# Approval-readiness check; unresolved placeholders, unknown/tbd values, and ellipses fail
 python scripts/validate_prd.py --strict docs/prd/approved.md
 
-# Machine-readable output for automation
-python scripts/validate_prd.py --json docs/prd/approved.md
+# Ticket shape, harness profiles, process doc, factory record
+python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md \
+  --profiles HARNESS-PROFILES.md \
+  --process TICKET-DEVELOPMENT-PROCESS.md \
+  --factory FACTORY.example.md
 
-# Validator regression suite
+# Semantic pack gates (prep wave, catalog subset, disjoint waves, cycles)
+python scripts/validate_ticket_pack.py examples/ticket-pack \
+  --factory examples/ticket-pack/FACTORY.md
+
 python -m unittest discover -s tests -v
-
-# Ticket execution contract (template + example + harness profiles)
-python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md --process TICKET-DEVELOPMENT-PROCESS.md --factory FACTORY.example.md
 ```
 
-The included GitHub Actions workflow protects the canonical section/diagram contract, the ticket execution contract, the harness profiles, and the validators on pushes and pull requests. Ticket-pack completeness is governed by Appendix B, Appendix C, and the ticket template; a future synchronization tool should validate those gates before making Linear API writes.
+The pack validator will not catch a horizontal ticket or a mushy outcome. That remains a human (or orchestrator) review against Appendix B.
 
-## Provenance and compatibility
+---
 
-The v3 base was sourced from `corpus/knowledge/PRD-TEMPLATE.md` in [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories), whose architect audit remains the source of truth for the 14 section IDs, three diagram IDs, and audit verdicts.
+## Prompts (portable)
 
-This standalone repository’s v3.1 Linear decomposition and v3.2 harness-execution additions are intentionally additive. Do not overwrite `PRD-TEMPLATE.md` blindly when refreshing from upstream. Compare the upstream contract, preserve the exact audit IDs, and reconcile the Linear and harness additions. The template’s `last_verified_against` metadata records verification dates.
+**Author PRD**
+
+```text
+Read PRD-TEMPLATE.md and the evidence in <paths>.
+Draft or revise the PRD while preserving all section and diagram IDs.
+Report blocking decisions instead of inventing facts.
+Do not implement product code. Do not write to the issue tracker.
+```
+
+**Select orchestrator + factory**
+
+```text
+Read TICKET-DEVELOPMENT-PROCESS.md and FACTORY.example.md.
+Record the owner-chosen orchestrator and downselect in FACTORY.md.
+Refresh RESOURCE-CATALOG rows you intend to approve.
+Do not author product tickets yet.
+```
+
+**Harness prep**
+
+```text
+Execute the HARNESS-001..006 wave using HARNESS-PREP-TICKET-TEMPLATE.md.
+Produce evidence. Run a calibration slice.
+Do not implement product FRs until prep.status is accepted.
+```
+
+**Author the pack**
+
+```text
+Read the approved PRD, LINEAR-TICKET-TEMPLATE.md, HARNESS-PROFILES.md, and FACTORY.md.
+Write a draft pack under work/ticket-pack with parents, vertical slices, waves,
+intensity, execution mix from the downselect, and exact prompts.
+Report coverage gaps, cycles, and tickets this orchestrator cannot prove.
+Do not implement code. Do not write to Linear/Jira/GitHub.
+```
+
+**Implement one ticket**
+
+```text
+Implement <ID> using only its stated scope, linked contracts, and exact_prompt.
+Load named skills first. Follow SDD and TDD RED → GREEN → REFACTOR.
+You are the evidence actor. Do not expand from the PRD. Do not close the issue.
+```
+
+**Verify**
+
+```text
+Verify <ID> as an independent verifier.
+Use only the ticket, contracts, diff, and evidence pack.
+Accept or reject with the exact failing gate. Do not implement.
+```
+
+**Replan**
+
+```text
+The just-closed ticket is <ID>. Read the remaining backlog against the current repo.
+Rewrite backlog tickets that are now wrong. Do not edit in-progress tickets.
+Write examples/replan/TEMPLATE.md. Ask the owner before scope/cost/security/tracker writes.
+```
+
+---
+
+## What we refuse
+
+- Product behavior living only in a ticket (that is a PRD amendment)
+- Factory permission inferred from “the catalog exists”
+- Max-prescription theater on lite work
+- Same model class implementing and verifying
+- Marking skipped checks as passed
+- Asking a Grok Build user to run terminal commands
+- Silent extra files outside the write set
+- Replanning by editing the ticket someone is executing
+
+---
+
+## Adjudication
+
+This v3.2 architecture is the joint draft for Grok Build, Codex, and Claude Code to review. The frozen part is the 14-section PRD. The living part is factory process: orchestrator choice, downselect, intensity, waves, and replan.
+
+Disagreements we want those reviews to settle:
+
+1. Is `lite / standard / strict` the right number of intensity bands?
+2. Must calibration (HARNESS-006) be a real product slice, or may it be the notes example?
+3. Should the orchestrator be forbidden from also implementing, or only required to use a different model class?
+4. Is markdown-first then tracker-sync the right default, or should Linear be assumed?
+
+Until that pass lands, treat this README as the source of narrative truth and the templates as the source of contract truth.
+
+---
+
+## Provenance
+
+v3 PRD audit IDs come from [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories). v3.1 added Linear SDD/TDD decomposition. v3.2 adds harness execution, Grok Build as a first-class runtime, orchestrator/factory process, and the semantic pack validator.
+
+Do not overwrite `PRD-TEMPLATE.md` blindly from upstream. Preserve `01-vision` … `14-out-of-scope` and the three diagram ids.

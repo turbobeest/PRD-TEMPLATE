@@ -274,6 +274,8 @@ work/replan/<date>-<ticket-id>.md
 
 If the orchestrator notices a backlog ticket is still authored for a world that no longer exists and does nothing, that is a process defect.
 
+Use `examples/replan/TEMPLATE.md` for the record.
+
 ---
 
 ## 8. Close qualifications
@@ -304,7 +306,28 @@ A 40-ticket pack where every ticket has the same 30-line execution block is a fa
 
 ---
 
-## 10. Process checklist
+## 10. Semantic pack validator
+
+Structural shape (`validate_ticket.py`) is not enough. Before tracker sync, run:
+
+```bash
+python scripts/validate_ticket_pack.py work/ticket-pack --factory FACTORY.md
+```
+
+It fails the pack when:
+
+1. Factory `prep.status` is not accepted, a listed HARNESS ticket is missing, or an executable product ticket cannot reach a `HARNESS-*` node through `blocked_by`
+2. A ticket `catalog_ids` entry is missing from `FACTORY.md` `downselect.catalog_ids`, or is listed as blocked
+3. Two product tickets in the same **wave** have overlapping write-set globs
+4. `blocked_by` contains a cycle
+
+Calibration pack: `examples/ticket-pack`. Replan record: `examples/replan/TEMPLATE.md`.
+
+This still will not catch a vague outcome or a horizontal “build the API” slice. Humans review those.
+
+---
+
+## 11. Process checklist
 
 ### Before any product ticket
 

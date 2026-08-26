@@ -35,6 +35,14 @@ orchestrator:
 downselect:
   catalog: RESOURCE-CATALOG.md
   catalog_revision: "<date or content hash>"
+  catalog_ids:
+    - RES-tui-grok-build
+    - RES-model-grok-45
+    - RES-skill-design-ui
+    - RES-compute-grok-sandbox
+    - RES-tracker-github
+    - RES-qa-browser-smoke
+    - RES-memory-none
   tuis: ["grok-build"]
   models: ["xai.grok-4.5"]
   skills: ["design-ui"]
@@ -43,7 +51,7 @@ downselect:
   compute: ["grok-sandbox"]
   network: cloud-default
   trackers: ["github-issues"]
-  third_party: []
+  third_party: ["RES-qa-browser-smoke"]
   blocked:
     - id: "<catalog id>"
       reason: "<owner reason>"

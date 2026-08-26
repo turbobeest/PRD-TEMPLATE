@@ -14,6 +14,8 @@ tracker:
   blocked_by: []
   blocks: ["<product tickets this prep gates>"]
   estimate: "<time box>"
+  wave: "0"
+  prep_status: not-started | in-progress | accepted | failed
 
 source:
   factory: FACTORY.md
