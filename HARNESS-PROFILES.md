@@ -10,6 +10,7 @@ profile_ids:
   - claude-code
   - codex
   - cursor
+  - pi
   - human
 ```
 
@@ -142,6 +143,17 @@ IDE agent over a local workspace.
 
 ---
 
+## Profile: `pi`
+
+Lightweight TUI over a local checkout, only if the owner downselected and installed it.
+
+- **Assign when** Pi is in `FACTORY.md` and the proof is local-command based.
+- **Do not** assume Grok preview, Claude hooks, or Codex effort knobs.
+- **Proof**: the ticket's exact commands. Render proof still required for UI.
+- **Skills/hooks/memory**: only those listed in the downselect and actually present.
+
+---
+
 ## Profile: `human`
 
 A person executes the ticket.
@@ -161,6 +173,8 @@ Does proof require the operator's local toolchain or private network?
   yes -> claude-code | codex | cursor
 Is the work irreversible, access-gated, or judgment-only?
   yes -> human
+Is the owner-approved TUI Pi, and is it installed?
+  yes -> pi
 Is this a parent/planning issue?
   yes -> harness: none
 ```

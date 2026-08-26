@@ -728,7 +728,27 @@ A ticket is not done when the implementer says the tests passed. Close only when
 
 ---
 
-*PRD Template v3.2 — v3 architect-audit contract preserved; Linear decomposition + harness execution verified 2026-08-26.*
+## Appendix D — Orchestrator, harness prep, and living tickets
+
+This appendix is additive; it does not create a fifteenth audit section and it does not belong in §01–§14. Product behavior stays in the PRD. **Who drives development, with which authorized resources, and how tickets stay true as code lands** lives in:
+
+| Artifact | Role |
+|----------|------|
+| `TICKET-DEVELOPMENT-PROCESS.md` | Orchestrator selection, three resource layers, harness-prep wave, intensity bands, replan protocol |
+| `FACTORY.md` (from `FACTORY.example.md`) | User-chosen driving TUI/model, tracker, owner downselect |
+| `RESOURCE-CATALOG.md` (from `RESOURCE-CATALOG.example.md`) | Living SOTA universe; not permission |
+| `HARNESS-PREP-TICKET-TEMPLATE.md` | Factory-enabling tickets that block product work |
+| `LINEAR-TICKET-TEMPLATE.md` | Deterministic development tickets |
+| `HARNESS-PROFILES.md` | Per-TUI proof and communication contract |
+
+The owner chooses the orchestrator (`grok-build`, `claude-code`, `codex`, `cursor`, `pi`, or `human`). The orchestrator authors tickets from the downselect, including parallel vs sequential waves. It replans **backlog** tickets when implementation findings invalidate them. It does not silently rewrite in-progress tickets, and it does not let implementers self-close.
+
+Do not explode product FRs until the harness-prep wave (including a calibration slice) has passed.
+
+---
+
+*PRD Template v3.2 — v3 architect-audit contract preserved; Linear decomposition + harness execution + ticket-development process verified 2026-08-26.*
 *See `corpus/knowledge/PRD-AUDIT-GUIDE.md` for what each verdict means and how to respond to `guided` or `pause`.*
 *See `corpus/knowledge/exemplar-prds/` for worked examples that pass `clean`.*
-*See `HARNESS-PROFILES.md` for Grok Build, Claude Code, Codex, Cursor, and human runtime contracts.*
+*See `HARNESS-PROFILES.md` for Grok Build, Claude Code, Codex, Cursor, Pi, and human runtime contracts.*
+*See `TICKET-DEVELOPMENT-PROCESS.md` for orchestrator selection, harness prep, and living backlog.*

@@ -2,7 +2,9 @@
 
 This is the compilation target for an approved PRD. Create one file per proposed Linear issue, review the complete ticket graph, and only then synchronize it to Linear. An implementation model receives one approved implementation ticket plus its explicitly linked contracts—not the full PRD as an undifferentiated prompt.
 
-The ticket is also the **execution assignment**. It names the harness, model, skills, exact prompt, stop conditions, authorized external writes, and the independent verifier. `HARNESS-PROFILES.md` is the portable contract those fields reference. A ticket that omits execution assignment is not implementation-ready, even if its SDD/TDD sections are complete.
+The ticket is also the **execution assignment**. It names intensity, harness, model, compute knobs, skills, hooks, memory, catalog ids, exact prompt, stop conditions, authorized external writes, and the independent verifier. Prescriptions MUST be a subset of `FACTORY.md` downselect. `HARNESS-PROFILES.md` is the portable TUI contract. `TICKET-DEVELOPMENT-PROCESS.md` is the orchestrator / harness-prep / living-backlog contract.
+
+Intensity bands: `lite` (outcome + one proof + DoD), `standard` (this template with unused fields `n/a`), `strict` (standard + auditor + rollout proof). Escalate; do not start at max. Harness-prep work uses `HARNESS-PREP-TICKET-TEMPLATE.md`, not this file.
 
 Delete instructional prose when filling the ticket. Use `n/a — <reason>` only when a section genuinely does not apply. An unresolved decision affecting product behavior, safety, data, a public contract, compliance, cost, or irreversible architecture requires a blocking decision ticket; it is not an implementation assumption.
 
@@ -24,10 +26,16 @@ linear:
   blocks: ["<temp or Linear issue id>"]
   related: ["<temp or Linear issue id>"]
 
+tracker:
+  system: linear | jira | github-issues | markdown
+  wave: "<N or n/a>"
+  parallel_safe_with: ["<temp id or none>"]
+
 source:
   prd_path: "<repository-relative path>"
   prd_version: "<exact approved version>"
   prd_revision: "<commit, content hash, or immutable document revision>"
+  factory: "FACTORY.md"
   functional_requirements: [FR-001]
   non_functional_requirements: [NFR-001]
   acceptance_scenarios: [AC-FR-001-01]
@@ -42,25 +50,33 @@ delivery:
   rollout_gate: "<gate id or n/a>"
 
 execution:
-  harness: grok-build | claude-code | codex | cursor | human | none
+  intensity: lite | standard | strict
+  harness: grok-build | claude-code | codex | cursor | pi | human | none
   harness_profile: "HARNESS-PROFILES.md#<harness>"
   model: "<vendor.model>"
   model_class: frontier | balanced | economy | n/a
   role: implementer | verifier | auditor | parent
+  compute_profile:
+    effort: low | medium | high | max | n/a
+    latency_class: fast | default | slow | n/a
+    token_budget: "<N or n/a>"
   skills: ["<harness-local skill name, in load order>"]
+  hooks: ["<hook name or none>"]
+  memory: none | "<system from downselect>"
+  catalog_ids: ["<RES-... from FACTORY.md downselect>"]
   context: ticket+linked-contracts
-  verifier_harness: human | claude-code | codex | grok-build | cursor
+  verifier_harness: human | claude-code | codex | grok-build | cursor | pi
   verifier_model: "<different class than model; different vendor when policy requires>"
   exact_prompt: |
-    Implement approved Linear issue <TEMP-ID> using only its stated scope and linked contracts.
-    Harness: <harness>. Model: <vendor.model>. Role: implementer.
+    Implement approved issue <TEMP-ID> using only its stated scope and linked contracts.
+    Harness: <harness>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
     Load skills in this order before any edit: <skill-1>, <skill-2>.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.
     For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
     Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
     Authorized external writes: none.
-    Stop and report if a blocking decision, missing skill, conflicting source, or failed invariant appears.
+    Stop and report if a blocking decision, missing skill, resource not in the factory downselect, conflicting source, or failed invariant appears.
     Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
   stop_conditions:
     - "<condition that must halt implementation rather than invent a decision>"
@@ -324,8 +340,12 @@ Do not close the issue while a blocking decision, required check, migration proo
 Restate the YAML `execution` block in prose so a reviewer who only reads the Linear description still sees the assignment.
 
 - **Harness / profile**: `<id>` — `<why this harness can prove the outcome>`
+- **Intensity**: `lite` | `standard` | `strict`
 - **Implementer model / class / role**: `<vendor.model>` / `<class>` / implementer
+- **Compute profile**: effort / latency / token budget, or `n/a` if this TUI has no knob
 - **Skills to load before first edit**: `<ordered list; stop if a named skill is missing>`
+- **Hooks / memory**: `<from downselect, or none>`
+- **Catalog ids used**: `<RES-... subset of FACTORY.md>`
 - **Context policy**: ticket + linked contracts only; do not load the full PRD to broaden scope
 - **Exact prompt**: the literal `execution.exact_prompt` text; do not paraphrase at runtime
 - **Stop conditions**: `<copied from YAML>`

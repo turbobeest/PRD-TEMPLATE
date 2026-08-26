@@ -30,12 +30,17 @@ REQUIRED_HEADINGS = (
 )
 
 REQUIRED_EXECUTION_KEYS = (
+    "intensity",
     "harness",
     "harness_profile",
     "model",
     "model_class",
     "role",
+    "compute_profile",
     "skills",
+    "hooks",
+    "memory",
+    "catalog_ids",
     "context",
     "exact_prompt",
     "stop_conditions",
@@ -51,10 +56,29 @@ REQUIRED_HARNESS_PROFILES = (
     "claude-code",
     "codex",
     "cursor",
+    "pi",
     "human",
 )
 
 KNOWN_HARNESSES = REQUIRED_HARNESS_PROFILES + ("none", "other")
+
+PROCESS_HEADINGS = (
+    "## 3. Orchestrator selection",
+    "## 4. Three resource layers",
+    "## 5. Harness-prep tickets",
+    "## 6. Authoring development tickets",
+    "### 6.1 Intensity bands",
+    "## 7. Living backlog — replan protocol",
+    "## 8. Close qualifications",
+    "## 9. Overkill test",
+)
+
+FACTORY_TOKENS = (
+    "orchestrator:",
+    "downselect:",
+    "issue_tracker:",
+    "replanning:",
+)
 
 
 @dataclass(frozen=True)
@@ -183,6 +207,36 @@ def validate_harness_profiles(path: Path) -> ValidationResult:
     return ValidationResult(str(path), not errors, tuple(errors), ())
 
 
+def validate_process_doc(path: Path) -> ValidationResult:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        issue = Issue("read-error", str(exc))
+        return ValidationResult(str(path), False, (issue,), ())
+
+    errors = [
+        Issue("missing-process-heading", f"Process doc is missing '{heading}'.")
+        for heading in PROCESS_HEADINGS
+        if heading not in text
+    ]
+    return ValidationResult(str(path), not errors, tuple(errors), ())
+
+
+def validate_factory_record(path: Path) -> ValidationResult:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        issue = Issue("read-error", str(exc))
+        return ValidationResult(str(path), False, (issue,), ())
+
+    errors = [
+        Issue("missing-factory-token", f"Factory record is missing '{token}'.")
+        for token in FACTORY_TOKENS
+        if token not in text
+    ]
+    return ValidationResult(str(path), not errors, tuple(errors), ())
+
+
 def _print_human(result: ValidationResult) -> None:
     status = "PASS" if result.valid else "FAIL"
     print(f"{status}: {result.path}")
@@ -202,13 +256,29 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional HARNESS-PROFILES.md path to validate alongside tickets",
     )
+    parser.add_argument(
+        "--process",
+        type=Path,
+        default=None,
+        help="Optional TICKET-DEVELOPMENT-PROCESS.md path",
+    )
+    parser.add_argument(
+        "--factory",
+        type=Path,
+        default=None,
+        help="Optional FACTORY.example.md or FACTORY.md path",
+    )
     args = parser.parse_args(argv)
 
     results = [validate(path) for path in args.paths]
     if args.profiles:
         results.append(validate_harness_profiles(args.profiles))
+    if args.process:
+        results.append(validate_process_doc(args.process))
+    if args.factory:
+        results.append(validate_factory_record(args.factory))
     if not results:
-        parser.error("provide ticket paths and/or --profiles")
+        parser.error("provide ticket paths and/or --profiles/--process/--factory")
 
     if args.json:
         print(json.dumps([asdict(result) for result in results], indent=2))

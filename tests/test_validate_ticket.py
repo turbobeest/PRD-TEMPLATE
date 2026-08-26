@@ -14,6 +14,8 @@ SCRIPT = ROOT / "scripts" / "validate_ticket.py"
 TICKET_TEMPLATE = ROOT / "LINEAR-TICKET-TEMPLATE.md"
 EXAMPLE = ROOT / "examples" / "TKT-EXAMPLE.md"
 PROFILES = ROOT / "HARNESS-PROFILES.md"
+PROCESS = ROOT / "TICKET-DEVELOPMENT-PROCESS.md"
+FACTORY = ROOT / "FACTORY.example.md"
 
 
 def load_validator():
@@ -40,6 +42,12 @@ class ValidateTicketTests(unittest.TestCase):
     def test_harness_profiles_pass(self):
         result = validator.validate_harness_profiles(PROFILES)
         self.assertTrue(result.valid, result.errors)
+
+    def test_process_doc_and_factory_record_pass(self):
+        process = validator.validate_process_doc(PROCESS)
+        factory = validator.validate_factory_record(FACTORY)
+        self.assertTrue(process.valid, process.errors)
+        self.assertTrue(factory.valid, factory.errors)
 
     def test_missing_execution_block_fails(self):
         text = TICKET_TEMPLATE.read_text(encoding="utf-8").replace("execution:", "runtime:", 1)
@@ -82,6 +90,10 @@ class ValidateTicketTests(unittest.TestCase):
                 str(EXAMPLE),
                 "--profiles",
                 str(PROFILES),
+                "--process",
+                str(PROCESS),
+                "--factory",
+                str(FACTORY),
             ],
             cwd=ROOT,
             check=False,

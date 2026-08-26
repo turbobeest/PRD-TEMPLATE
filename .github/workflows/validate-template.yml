@@ -18,7 +18,7 @@ jobs:
           python-version: "3.11"
       - name: Validate canonical PRD template
         run: python scripts/validate_prd.py PRD-TEMPLATE.md
-      - name: Validate ticket template, example, and harness profiles
-        run: python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md
+      - name: Validate ticket template, example, harness profiles, and process
+        run: python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md --process TICKET-DEVELOPMENT-PROCESS.md --factory FACTORY.example.md
       - name: Run validator tests
         run: python -m unittest discover -s tests -v

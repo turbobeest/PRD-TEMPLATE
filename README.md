@@ -10,14 +10,17 @@ Version 3.2 preserves the upstream v3 architect-audit contract—14 numbered sec
 
 ```mermaid
 flowchart LR
-  prd[Approved PRD] --> compile[Ticket decomposition]
+  prd[Approved PRD] --> orch[Owner picks orchestrator]
+  orch --> prep[Harness-prep tickets]
+  prep --> compile[Ticket decomposition]
   compile --> review[Human-reviewed ticket pack]
-  review --> project[Linear project]
+  review --> project[Issue tracker or markdown pack]
   project --> parent[Parent issue: FR or capability]
   parent --> slice[Sub-issue: focused vertical outcome]
-  slice --> agent[Coding agent or engineer]
-  agent --> evidence[Tests, verification, rollout evidence]
-  evidence --> trace[PRD traceability ledger]
+  slice --> agent[Assigned TUI + model]
+  agent --> evidence[Tests, render proof, rollout evidence]
+  evidence --> replan[Orchestrator replans backlog]
+  replan --> trace[PRD traceability ledger]
 ```
 
 The PRD defines the whole product contract. Parent issues organize capability delivery. Implementation sub-issues carry one independently reviewable outcome, its local SDD contract, TDD sequence, exact checks, and definition of done.
@@ -28,7 +31,11 @@ The PRD defines the whole product contract. Parent issues organize capability de
 |------|---------|
 | [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Canonical v3.2 PRD, architect audit, Linear decomposition, and harness-assignment contract |
 | [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | SDD/TDD/execution compilation target for each proposed Linear issue |
-| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | Portable Grok Build, Claude Code, Codex, Cursor, and human runtime contracts |
+| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | Portable Grok Build, Claude Code, Codex, Cursor, Pi, and human runtime contracts |
+| [`TICKET-DEVELOPMENT-PROCESS.md`](TICKET-DEVELOPMENT-PROCESS.md) | Orchestrator selection, catalog → downselect, harness-prep wave, living backlog |
+| [`FACTORY.example.md`](FACTORY.example.md) | Per-program orchestrator + owner-authorized resource downselect |
+| [`RESOURCE-CATALOG.example.md`](RESOURCE-CATALOG.example.md) | Living SOTA universe schema (not permission) |
+| [`HARNESS-PREP-TICKET-TEMPLATE.md`](HARNESS-PREP-TICKET-TEMPLATE.md) | Factory-enabling tickets that block product work |
 | [`AGENTS.example.md`](AGENTS.example.md) | Repository guidance for agents implementing an approved Linear issue |
 | [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Grok Build overlay: chat+preview user, skills, agent-run QA |
 | [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration example of a fully assigned Grok Build implementation ticket |
@@ -43,12 +50,13 @@ The PRD defines the whole product contract. Parent issues organize capability de
 2. **Linear decomposition gate**: every SHALL requirement and protected acceptance scenario maps to reviewed tickets; the ticket graph is focused, complete, dependency-aware, acyclic, and free of unresolved blocking decisions.
 3. **Delivery gate**: one approved implementation ticket proves its SDD behavior through TDD RED → GREEN → REFACTOR evidence, regression/NFR checks, rollout/rollback gates, and a binary definition of done.
 4. **Execution gate**: that ticket names harness, model, skills, exact prompt, authorized writes, and an independent verifier; UI-visible work has render/interaction/production-build proof; the implementer did not self-close.
+5. **Factory gate**: owner chose an orchestrator; catalog was downselected; harness-prep (including calibration) passed; orchestrator replans backlog after each close.
 
-Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete. Passing the implementer's tests does not imply the verifier has accepted.
+Passing the PRD audit does not imply that tickets are ready. Passing ticket review does not imply that implementation is complete. Passing the implementer's tests does not imply the verifier has accepted. A factory with no calibration slice is not ready to author product tickets.
 
 ## Recommended workflow
 
-1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, `HARNESS-PROFILES.md`, `scripts/validate_prd.py`, and `scripts/validate_ticket.py` into the product repository, preserving their relative paths.
+1. Copy `PRD-TEMPLATE.md`, `LINEAR-TICKET-TEMPLATE.md`, `HARNESS-PROFILES.md`, `TICKET-DEVELOPMENT-PROCESS.md`, `FACTORY.example.md`, `RESOURCE-CATALOG.example.md`, `HARNESS-PREP-TICKET-TEMPLATE.md`, `scripts/validate_prd.py`, and `scripts/validate_ticket.py` into the product repository, preserving their relative paths.
 2. Draft the PRD from product evidence, repository facts, contracts, architecture decisions, and stakeholder input.
 3. Resolve blocking decisions, approve the PRD version, and validate it:
 
@@ -57,14 +65,15 @@ Passing the PRD audit does not imply that tickets are ready. Passing ticket revi
    python scripts/validate_prd.py --strict docs/prd/my-product.md
    ```
 
-4. Generate a **draft local ticket pack** from the approved PRD. Do not create or modify Linear issues during generation.
-5. Review requirement coverage, vertical slicing, parent/sub-issue containment, blocking relations, estimates, risks, ownership, SDD detail, TDD completeness, and exact verification commands.
-6. Obtain the required product and technical approval for the complete pack.
-7. Create the Linear project and issues, replacing temporary IDs with canonical Linear IDs and updating the PRD traceability table.
-8. Give an engineer or coding model one approved implementation issue plus the linked versioned contracts. Do not use the full PRD to broaden that ticket’s scope.
-9. Attach the required completion evidence to the issue and close it only when its definition of done is satisfied.
+4. Owner records the **orchestrator** (driving TUI/model) and **downselect** in `FACTORY.md`. Refresh `RESOURCE-CATALOG.md` first. See `TICKET-DEVELOPMENT-PROCESS.md`.
+5. Close the **harness-prep wave** (`HARNESS-001`–`006`), including a calibration slice. Do not author product tickets until calibration proves implementer + verifier.
+6. The orchestrator generates a **draft local ticket pack** with intensity bands, wave schedule, and execution mix from the downselect. Do not write to Linear/Jira/GitHub during generation.
+7. Review coverage, vertical slicing, parallel vs sequential waves, unused-field `n/a` honesty, and exact prompts.
+8. Obtain product and technical approval. Create tracker issues only if `authorized_external_writes` allows it (markdown pack is valid).
+9. Give one approved implementation issue plus linked contracts to the assigned TUI. Do not dump the full PRD.
+10. Close only after the verifier accepts. The orchestrator then **replans the backlog** (`TICKET-DEVELOPMENT-PROCESS.md` §7). In-progress tickets stay frozen.
 
-Ticket creation, updates, comments, and status changes are external writes. Keep generation and review separate from synchronization to Linear.
+Ticket creation, updates, comments, and status changes are external writes. Keep generation and review separate from tracker synchronization.
 
 ## Linear mapping
 
@@ -88,6 +97,8 @@ Every implementation issue created from `LINEAR-TICKET-TEMPLATE.md` includes:
 - One observable outcome, explicit boundaries, expected write set, and verified current-state evidence
 - A focused SDD contract covering behavior, components, interfaces, data/control flow, invariants, error/degraded states, compatibility, and relevant NFRs
 - A TDD inventory and RED → GREEN → REFACTOR sequence with fixtures, boundaries, exact commands, evidence actors, and required thresholds
+- Intensity band (`lite` / `standard` / `strict`) and compute knobs (`n/a` when the TUI has none)
+- Catalog ids drawn only from the factory downselect
 - Harness / model / skill / exact-prompt assignment plus an independent verifier
 - Protected Gherkin acceptance scenarios and production evidence
 - Blocking/blocked/related issues, parallel-safety claims, merge/release ordering, rollout, and rollback
@@ -191,7 +202,7 @@ python scripts/validate_prd.py --json docs/prd/approved.md
 python -m unittest discover -s tests -v
 
 # Ticket execution contract (template + example + harness profiles)
-python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md
+python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md --process TICKET-DEVELOPMENT-PROCESS.md --factory FACTORY.example.md
 ```
 
 The included GitHub Actions workflow protects the canonical section/diagram contract, the ticket execution contract, the harness profiles, and the validators on pushes and pull requests. Ticket-pack completeness is governed by Appendix B, Appendix C, and the ticket template; a future synchronization tool should validate those gates before making Linear API writes.

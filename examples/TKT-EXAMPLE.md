@@ -46,18 +46,26 @@ delivery:
   rollout_gate: n/a — preview-only slice
 
 execution:
+  intensity: standard
   harness: grok-build
   harness_profile: "HARNESS-PROFILES.md#grok-build"
   model: xai.grok-4.5
   model_class: frontier
   role: implementer
+  compute_profile:
+    effort: n/a
+    latency_class: n/a
+    token_budget: n/a
   skills: ["design-ui"]
+  hooks: ["none"]
+  memory: none
+  catalog_ids: ["RES-tui-grok-build", "RES-model-grok-45", "RES-skill-design-ui", "RES-compute-grok-sandbox", "RES-qa-browser-smoke"]
   context: ticket+linked-contracts
   verifier_harness: human
   verifier_model: independent-class
   exact_prompt: |
     Implement approved Linear issue TKT-FR001-01 using only its stated scope and linked contracts.
-    Harness: grok-build. Model: xai.grok-4.5. Role: implementer.
+    Harness: grok-build. Model: xai.grok-4.5. Role: implementer. Intensity: standard.
     Load skills in this order before any edit: design-ui.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.
@@ -65,7 +73,7 @@ execution:
     Do not add auth, a database, or any other PRD requirement.
     Do not edit protected paths. Do not weaken acceptance criteria.
     Authorized external writes: none.
-    Stop and report if a blocking decision, missing skill, or conflicting source appears.
+    Stop and report if a blocking decision, missing skill, resource not in the factory downselect, or conflicting source appears.
     Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
   stop_conditions:
     - "Auth, Postgres, or extra routes appear necessary — they are out of scope"
