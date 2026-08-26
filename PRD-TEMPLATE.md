@@ -1,12 +1,15 @@
 ---
 id: knowledge.reference.prd-template-v3
 type: reference
-title: "PRD Template (v3 — architect-audit conformant)"
-description: "Canonical PRD template the architect's audit step validates against. v3 aligns the section numbering to the audit prompt contract (14 numbered sections + 3 required diagrams), formalises per-FR acceptance/budget/security/observability/eval blocks, and adds explicit deployment-mode, direction, out-of-scope, and stack-signals declarations the intake step reads."
+title: "PRD Template (v3.1 — architect-audit + Linear decomposition conformant)"
+description: "Canonical PRD template the architect's audit step validates against. v3.1 preserves the v3 audit contract (14 numbered sections + 3 required diagrams) and adds lifecycle metadata, brownfield context, traceability, executable verification, rollout/rollback, and a Linear decomposition contract for producing focused SDD/TDD implementation tickets."
 provenance: dsf-authored/corpus/knowledge/PRD-TEMPLATE.md
 last_verified_against:
   claude-code: 2026-05-28
   architect-audit-prompt: 2026-05-28
+  codex: 2026-08-26
+  gpt-5.6: 2026-08-26
+  linear: 2026-08-26
 applies_to_directions: [greenfield, brownfield, missions]
 applies_to_postures: [dark, dim, bright]
 status: stable
@@ -26,13 +29,18 @@ reference:
     - direction-declaration
     - out-of-scope-anti-requirements
     - stack-signals-intake-input
+    - linear-ticket-decomposition
+    - requirement-test-traceability
+    - executable-verification-contract
 ---
 
-# Product Requirements Document (PRD) — Template v3
+# Product Requirements Document (PRD) — Template v3.1
 
 > **The architect's audit step is the first gate every PRD passes through.** It scores against the manifesto v0.6 §07 PRD-TEMPLATE contract: 14 numbered sections, three required diagrams, and per-FR acceptance criteria + budgets + security + observability. A PRD that conforms to this template returns audit verdict `clean`. A PRD that omits sections returns `guided` with a `gaps` list. A PRD that isn't recognisably a PRD draft returns `pause`.
 >
 > This template is canonical. The section IDs (`01-vision`, `02-stakeholders`, …, `14-out-of-scope`) are the exact strings the audit emits in its `gaps[].section_id` field. Keep them. The diagram names (`architecture`, `data-flow`, `integration-surface`) are likewise the exact strings the audit emits in `diagrams_missing[]`.
+>
+> **Audit-clean and ticket-ready are different gates.** Sections §00–§14 preserve the v3 architect-audit contract. This PRD is the authoritative specification corpus used to generate carefully scoped Linear issues; it is not intended to be handed wholesale to an implementation model. Appendix B defines the decomposition contract. Each approved issue follows `LINEAR-TICKET-TEMPLATE.md` and carries the focused SDD, TDD, acceptance, and evidence contract for one reviewable outcome.
 
 ---
 
@@ -43,6 +51,10 @@ Every PRD MUST declare these YAML-style fields in a fenced `yaml` block at the t
 ```yaml
 prd:
   project_name: "<the project's working name>"
+  prd_version: "0.1"
+  status: draft | in-review | approved | superseded
+  owner: "<role or handle accountable for this PRD>"
+  last_updated: YYYY-MM-DD
   direction: greenfield | brownfield | missions     # manifesto §05
   deployment_mode: A | B | C | D                    # reference/DEPLOYMENT-MODES.md
   posture: dark | dim | bright                      # manifesto §06 Atlas posture
@@ -60,7 +72,7 @@ stack_signals:                                       # consumed by architect int
 model_diversity:                                     # manifesto v0.6 §09 F16
   generator: <vendor.model>
   verifier: <vendor.model — different class>
-  auditor: <vendor.model — different vendor>
+  auditor: <vendor.model — independent class; different vendor when required by policy>
 
 intent_keywords:                                     # 5-15, single-noun, lowercase
   - <keyword>
@@ -180,7 +192,7 @@ If perf isn't a load-bearing concern for this FR, write `n/a` with one sentence 
 | Monthly burn (this FR) | $ N | At expected request volume |
 | Cost-per-FR completion | < $ N | Architect compose budget |
 
-For LLM-routing FRs, declare the model substitution lever (Opus → Sonnet → Haiku) as the primary cost knob.
+For LLM-routing FRs, declare a provider-neutral model substitution policy (for example frontier → balanced → economy), the quality floor that prevents substitution, and the current model mapping. Do not bake vendor model names into the enduring requirement unless a specific model is itself a product constraint.
 
 **Security considerations** (cite `knowledge.discipline.security-discipline`):
 
@@ -244,6 +256,8 @@ For projects with a user-facing surface (web, mobile, CLI, voice). If headless, 
 - **Accessibility floor**: WCAG 2.2 AA + any project-specific requirements
 - **Internationalisation**: locales supported at launch, plural-rule handling, RTL
 
+For each key flow, define the visible success, loading, empty, validation-error, permission-denied, dependency-failure, and offline/degraded states that apply. Name responsive breakpoints, keyboard behavior, and visual references precisely enough that implementation can be reviewed without inventing product behavior.
+
 Embed the wireframes or flow diagrams in `docs/design/` and link them.
 
 ---
@@ -262,6 +276,23 @@ The first of the three required diagrams lives here.
 | Cache / Queue | … | … | … |
 | Hosting | … | … | … |
 | CI/CD | … | … | … |
+
+Version pins MUST name their evidence source (lockfile, toolchain file, container digest, or platform runtime). For brownfield work, record the current version separately from the target version; do not let the PRD imply an upgrade that is not in scope.
+
+### 8.1.1 Repository and brownfield context
+
+For `brownfield` and `missions` directions, give the implementing agent a verified map of the existing system. For greenfield work, state `n/a — no repository exists yet` and name the intended repository root.
+
+| Concern | Current evidence | Required treatment |
+|---------|------------------|--------------------|
+| Repository root / monorepo package | `<path>` | Where implementation work starts |
+| Relevant entry points | `<paths>` | Files to inspect before designing |
+| Existing behavior | `<test, fixture, trace, or screenshot>` | Behavior to preserve or intentionally change |
+| Compatibility surface | `<API, schema, event, CLI, browser>` | Backward-compatibility promise |
+| Protected or generated paths | `<paths>` | Do not edit, or edit only via named generator |
+| Known technical debt | `<issue or path>` | In scope, tolerated, or explicitly out of scope |
+
+Paths and behavior in this table MUST be verified against the repository when the PRD is approved. If repository evidence conflicts with the PRD, record a decision in Appendix B rather than silently choosing one.
 
 ### 8.2 Required diagram — `architecture` (audit diagram id: `architecture`)
 
@@ -291,6 +322,8 @@ Schemas, not prose. The architect's compose step prefers concrete schemas over d
 - **Domain models**: Pydantic v2 (Python) / Zod (TS) / serde (Rust) — single source of truth named here
 - **Persistence schema**: DDL or ORM model files
 - **Sample payloads**: At least one valid + one invalid example per contract, under `tests/fixtures/contracts/`
+- **Data lifecycle**: Classification, system of record, retention, deletion/export behavior, residency, and backup/restore expectations
+- **Schema evolution**: Forward/backward compatibility window, migration owner, backfill strategy, and rollback or roll-forward rule
 
 Include the entity-relationship sketch if the data model is non-trivial.
 
@@ -302,10 +335,10 @@ The second and third required diagrams live here.
 
 ### 10.1 External integrations
 
-| System | Purpose | Auth model | Rate limits | Failure mode | Owner |
-|--------|--------|-----------|-------------|--------------|-------|
-| Stripe | Subscription billing | API key (rotatable) | 100 rps | Circuit breaker → degraded checkout | … |
-| Resend | Transactional email | API key | 100/day free tier | Queue → retry | … |
+| System | Purpose | Auth model | Rate limits | Timeout / retry / idempotency | Failure mode | Owner |
+|--------|---------|------------|-------------|-------------------------------|--------------|-------|
+| Stripe | Subscription billing | API key (rotatable) | 100 rps | 5s / bounded exponential / idempotency key | Circuit breaker → degraded checkout | … |
+| Resend | Transactional email | API key | 100/day free tier | 5s / 3 attempts / message id | Queue → retry | … |
 
 ### 10.2 Required diagram — `data-flow` (audit diagram id: `data-flow`)
 
@@ -328,7 +361,7 @@ graph LR
   app[Our Worker] --> stripe[Stripe]
   app --> resend[Resend]
   app --> gh[GitHub App]
-  app --> anthropic[Anthropic API]
+  app --> llm[Configured LLM provider]
 ```
 
 The integration-surface diagram is the security review's anchor. Every node here is a threat model entry in §05 FR security blocks.
@@ -354,7 +387,29 @@ The integration-surface diagram is the security review's anchor. Every node here
 - Runbook per failure mode in `docs/runbooks/`
 - On-call rotation, escalation, SLA, SLO error budgets
 
-### 11.4 Atlas dashboard panels (manifesto v0.6 §07.5)
+### 11.4 Rollout and rollback
+
+- Release unit and dependency order
+- Feature-flag or compatibility strategy
+- Canary cohort, observation window, and promotion criteria
+- Rollback trigger, maximum rollback time, and data-recovery implications
+- Irreversible steps and the human approval required before each one
+
+### 11.5 Verification contract
+
+List commands exactly as they run from the declared repository root. A test ID without an executable command is not sufficient for an implementation agent.
+
+| Check | Command | Expected result | Required environment | Evidence retained |
+|-------|---------|-----------------|----------------------|-------------------|
+| Fast feedback | `<lint/type/unit command>` | Exit 0 | Local / no secrets | Terminal summary |
+| Acceptance | `<acceptance command>` | All mapped scenarios pass | Test environment | Test report path |
+| Build | `<build command>` | Reproducible artifact | Pinned toolchain | Artifact digest |
+| Security | `<scan command>` | No findings above threshold | Declared scanner | SARIF/report path |
+| Migration | `<dry-run command>` | Forward + rollback/roll-forward proven | Ephemeral DB | Migration log |
+
+If a check cannot run locally, name the CI job, required credentials, responsible owner, and how the agent can distinguish "not run" from "passed". Never treat an unavailable check as a pass.
+
+### 11.6 Atlas dashboard panels (manifesto v0.6 §07.5)
 
 Declare which metrics each of the four Atlas panels surfaces:
 
@@ -364,8 +419,8 @@ dashboard:
     - frs_landed_per_day
     - mutation_kill_rate_critical_modules
   latency:
-    - haiku_verifier_p95
-    - ultrareview_p95
+    - fast_verifier_p95
+    - deep_review_p95
   cost:
     - tokens_per_fr
     - monthly_burn_usd
@@ -391,6 +446,17 @@ Feature: FR-001 <title>
 
 Per `knowledge.discipline.acceptance`, scenarios in this section are **protected paths**. CODEOWNERS guards them; agents may write them, but may not silently delete or weaken them.
 
+### 12.1 Requirement traceability
+
+Maintain this matrix as the compact completion ledger. Every SHALL requirement maps to one or more Linear tickets, observable acceptance, executable verification, and production evidence. A row is complete only when all applicable cells contain durable IDs or paths.
+
+| Requirement | Linear ticket(s) | Acceptance scenario(s) | Test / eval | Verification command or CI job | Telemetry / SLO | Rollout gate | Status |
+|-------------|------------------|------------------------|-------------|--------------------------------|-----------------|--------------|--------|
+| FR-001 | `<TEAM-123, TEAM-124>` | AC-FR-001-01, AC-FR-001-02 | TST-001 | `<command>` | `metric.name` / SLO-001 | GATE-001 | planned |
+| NFR-001 | `<TEAM-124>` | AC-NFR-001-01 | TST-PERF-001 | `<command>` | latency SLO | GATE-002 | planned |
+
+Use stable IDs. Do not infer completion from code presence alone; link the evidence that proves the behavior.
+
 ---
 
 ## §13 — Cost Envelope (audit section id: `13-cost-envelope`)
@@ -401,10 +467,10 @@ Per `knowledge.discipline.cost-discipline`, declare the project's monthly burn c
 |-------|-----------|-----------------|-------|
 | Fixed | Hosting (Workers / Modal / etc.) | $ N | Pinned-tier subscription |
 | Fixed | Observability (logs + traces) | $ N | Retention + cardinality |
-| Variable | LLM tokens (Opus / Sonnet / Haiku mix) | $ N | At expected request volume |
+| Variable | LLM tokens (frontier / balanced / economy mix) | $ N | At expected request volume |
 | Variable | DB ops (D1 reads/writes / Postgres) | $ N | |
 | Variable | Egress | $ N | |
-| Capex | Initial dev (Opus-tier composition) | $ N | One-time, architect compose phase |
+| Capex | Initial development (frontier-tier composition) | $ N | One-time, architect compose phase |
 
 **Per-FR cost ceilings**: stated in §05 FR blocks; this section is the rollup.
 
@@ -424,20 +490,31 @@ A PRD with no §14 returns a critical audit gap. The absence of declared boundar
 
 ---
 
-## Linear + notification channel mapping
+## Linear ticket compilation configuration
 
 ```yaml
 ticketing:
   linear_team_key: ABCD
-  initial_label_prefix: dsf
+  linear_project: "<project name or id>"
+  linear_milestone: "<milestone or n/a>"
+  issue_template: "PRD SDD/TDD Delivery Ticket"
+  initial_label_prefix: prd
+  default_status: backlog
+  target_cycle: "<cycle or unassigned>"
+  decomposition:
+    parent_unit: functional-requirement
+    child_unit: vertical-outcome-slice
+    use_blocking_relations: true
+    require_human_ticket_review: true
 
 notifications:
-  channel: telegram
-  bot_handle: "@my_project_bot"
-  channel_id: -100123456789
+  channel: "<slack | teams | telegram | email | none>"
+  destination: "<channel, address, or n/a>"
 ```
 
-For corp-SSH / strict-airgap projects, substitute internal Slack + on-prem Jira. The architect's intake step reads `deployment_mode` + `network_posture` from §00 and picks the appropriate variant.
+The normal mapping is one Linear parent issue per functional requirement or cohesive capability, with focused vertical slices as sub-issues. Use explicit `blocked by` / `blocks` relations for execution order; a parent/sub-issue relationship expresses containment, not dependency. Apply labels explicitly to sub-issues when required because team/project inheritance does not imply label inheritance.
+
+Ticket creation is an external write. Generate and review the complete ticket pack before creating or updating issues in Linear. For corp-SSH / strict-airgap projects, substitute the approved on-prem issue system and notification channel while preserving the same decomposition and traceability contract.
 
 ---
 
@@ -454,17 +531,106 @@ Before submitting this PRD to the architect, verify:
 - [ ] §06 NFR table has the canonical categories
 - [ ] §07 UI/UX section is present (even if "no UI surface")
 - [ ] §08 includes an `architecture` diagram with prose readback
+- [ ] §08 maps the verified repository/current behavior for brownfield or missions work
 - [ ] §09 names the data contract format and points to the schema files
+- [ ] §09 declares data lifecycle and schema-evolution/rollback rules
 - [ ] §10 includes both `data-flow` and `integration-surface` diagrams
-- [ ] §11 declares deployment, monitoring, incident response, Atlas dashboard panels
-- [ ] §12 lifts the full Gherkin set into protected-path scenarios
+- [ ] §10 declares timeout, retry, idempotency, and degraded behavior for each integration
+- [ ] §11 declares deployment, monitoring, incident response, rollout/rollback, exact verification commands, and Atlas dashboard panels
+- [ ] §12 lifts the full Gherkin set into protected-path scenarios and maps every SHALL requirement in the traceability table
 - [ ] §13 declares a monthly burn ceiling and per-FR cost rollup
 - [ ] §14 explicitly enumerates out-of-scope capabilities
 
 A PRD passing every box above returns audit verdict `clean` with high confidence.
 
+This checklist covers architect audit only. Linear-ready decomposition additionally requires every gate in Appendix B.
+
 ---
 
-*PRD Template v3 — aligned to architect audit prompt 2026-05-28.*
+## Appendix B — Linear ticket decomposition contract
+
+This appendix is additive; it does not create a fifteenth audit section. Complete it before exploding the approved PRD into Linear. The PRD remains the detailed product and system specification. `LINEAR-TICKET-TEMPLATE.md` is the compilation target: each approved ticket carries only the context needed to deliver and prove one focused outcome.
+
+### B.1 Source-of-truth order
+
+Use this precedence when authoring and executing tickets:
+
+1. Approved decisions and amendments recorded after the PRD version named by the ticket
+2. This approved PRD and its explicit out-of-scope list
+3. Versioned API, event, persistence, security, and design contracts linked by the PRD
+4. The approved Linear ticket, which narrows scope but MUST NOT silently override items 1–3
+5. Existing implementation, tests, comments, or older tickets, treated as evidence rather than authority when they conflict
+
+Any material conflict is a blocker until the named owner decides it. Record the resolution as a durable decision and update affected tickets before implementation resumes.
+
+### B.2 Decomposition rules
+
+1. Create a parent issue for each substantial FR or cohesive capability. Keep a small FR as one implementation issue when splitting it would create coordination without independent value.
+2. Make child issues vertical outcome slices: behavior + code + tests/evals + telemetry + documentation/contract changes required to prove that behavior. Do not create separate "write tests later" tickets for an implementation that is expected to follow TDD.
+3. Give every ticket one observable outcome, one coherent write set, and a change that can be reviewed, merged, and reverted independently.
+4. Create a time-boxed discovery/decision ticket only when an unresolved fact blocks safe specification. Its deliverable is evidence plus an approved decision—not production code disguised as a spike.
+5. Represent execution order with explicit blocking relations. Parent/sub-issue structure expresses containment and reporting, not sequencing.
+6. Repeat or reference applicable NFRs in every ticket they constrain. A ticket cannot ignore security, performance, accessibility, data, cost, or observability requirements merely because they are cross-cutting.
+7. Two tickets are parallel-safe only when their write sets do not overlap and any shared interface is already versioned and approved.
+8. If a ticket cannot be understood without reading most of the PRD, it is not yet focused enough. Add the missing local context or split the outcome further.
+
+### B.3 Proposed ticket graph
+
+Use temporary IDs until Linear creates canonical issue IDs. Review this graph before any external write.
+
+| Temp ID | Type | Parent | Focused outcome | Source IDs | Blocked by | Expected write set | Estimate | Risk |
+|---------|------|--------|-----------------|------------|------------|--------------------|----------|------|
+| TKT-FR001 | parent | none | `<capability outcome>` | FR-001 | none | n/a | `<team scale>` | medium |
+| TKT-FR001-01 | implementation | TKT-FR001 | `<vertical outcome>` | FR-001, AC-FR-001-01, NFR-003 | `<temp IDs or none>` | `<paths>` | `<team scale>` | medium |
+| TKT-DEC001 | discovery | `<parent or none>` | `<decision produced>` | DEC-001 | none | `docs/decisions/<id>.md` | `<time box>` | low |
+
+After ticket creation, replace temporary IDs in §12.1 and the ticket pack with Linear IDs. Ensure every SHALL requirement and acceptance scenario is covered and that no ticket introduces behavior listed in §14.
+
+### B.4 Mandatory ticket content
+
+Every implementation issue MUST use `LINEAR-TICKET-TEMPLATE.md` and contain:
+
+- PRD version plus FR/NFR/acceptance/decision traceability
+- A single observable outcome, explicit in-scope and out-of-scope boundaries, and expected write set
+- Verified current-state evidence for brownfield work
+- An SDD contract: target behavior, components, interfaces, data/control flow, invariants, failure states, compatibility, and relevant security/performance/observability constraints
+- A TDD contract: test inventory, fixtures and boundaries, first expected failing signal, minimal passing behavior, refactor invariants, and exact commands
+- Acceptance scenarios copied or narrowed without weakening the protected PRD criteria
+- Dependency relations, rollout/rollback conditions, and retained evidence
+- A binary definition of done and a required completion report
+
+The ticket should specify outcomes and locked constraints in detail without prescribing incidental implementation choices that remain safely reversible.
+
+### B.5 Ticket quality gate
+
+Before creating or approving the Linear ticket pack, verify:
+
+- [ ] Every SHALL requirement and acceptance scenario maps to at least one ticket; every ticket maps back to approved source IDs
+- [ ] Parent/sub-issue containment and blocking dependencies form an acyclic, reviewable graph
+- [ ] Each implementation ticket is a vertical, independently provable outcome rather than a horizontal layer or vague activity
+- [ ] The SDD section settles public behavior, interfaces, invariants, data, error/degraded states, and applicable NFRs
+- [ ] The TDD section names tests/evals, fixtures, red/green/refactor evidence, exact commands, and thresholds
+- [ ] Unknowns affecting behavior, security, data loss, compliance, cost, or irreversible architecture have decision tickets and block dependent work
+- [ ] Estimates, priority, labels, project, milestone/cycle, owner/reviewer expectations, and risk are explicit
+- [ ] The full pack has been reviewed by the relevant product and technical owners before tickets are written to Linear
+- [ ] An implementation model can execute one ticket using its linked contracts without receiving the full PRD as an undifferentiated prompt
+
+### B.6 Ticket pack output
+
+Generate the ticket pack as reviewable Markdown before synchronizing to Linear:
+
+```text
+linear-ticket-pack/
+  README.md                 # PRD version, decomposition rationale, graph, coverage summary
+  TKT-FR001.md              # parent issue
+  TKT-FR001-01.md           # focused implementation issue
+  TKT-DEC001.md              # optional blocking decision issue
+```
+
+The pack README MUST report uncovered requirements, orphan tickets, dependency cycles, unresolved blocking decisions, and the human approval state. A generation run with any such unresolved condition is a draft, not a Linear-ready result.
+
+---
+
+*PRD Template v3.1 — v3 architect-audit contract preserved; Linear decomposition additions verified 2026-08-26.*
 *See `corpus/knowledge/PRD-AUDIT-GUIDE.md` for what each verdict means and how to respond to `guided` or `pause`.*
 *See `corpus/knowledge/exemplar-prds/` for worked examples that pass `clean`.*
