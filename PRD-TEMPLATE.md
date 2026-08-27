@@ -670,14 +670,17 @@ A harness default MUST NOT widen ticket scope or weaken a protected acceptance s
 
 | Field | Purpose |
 |-------|---------|
-| `harness` | `grok-build` \| `claude-code` \| `codex` \| `cursor` \| `human` \| `none` (parents) |
-| `model` / `model_class` / `role` | Who implements; implementer may not self-close |
-| `skills` | Harness-local instruction packs, load order, stop if missing |
-| `exact_prompt` | Literal text given to the harness; do not paraphrase at runtime |
+| `executor` | Worker runtime: `grok-build` \| `claude-code` \| `codex` \| `cursor` \| `human` \| `none` (parents). Not the HARNESS *product*. |
+| `required_capabilities` | What SOFTWARE needs (preview, browser, shell). FACTORY resolves these to an executor. |
+| `model` / `capability_tier` / `vendor` / `model_family` / `role` | Who implements. Tier is cost/quality, **not** independence. |
+| `execution_context_id` | `fresh` vs `inherited`. Independence lives here + policy, not a weaker tier. |
+| `skills` | Executor-local instruction packs, load order, stop if missing |
+| `exact_prompt` | Literal text given to the executor; do not paraphrase at runtime |
 | `stop_conditions` | When to halt instead of inventing a decision |
 | `authorized_external_writes` | Default `none`; PRs, Linear writes, deploys are explicit |
 | `user_communication` | `chat-preview` for Grok Build; `local-tui` / `ide` / `ci-only` otherwise |
-| `verifier_harness` / `verifier_model` | Different model class; different vendor when policy requires |
+| `verifier_executor` / `verifier_model` | Risk-based; see intensity policy |
+| `freeze` / `closure` | Revision pin; owner or authorized-automation closes |
 | `evidence_actor` | `agent` \| `ci` \| `human` per verification command |
 
 ### C.3 Skill mapping at decomposition time

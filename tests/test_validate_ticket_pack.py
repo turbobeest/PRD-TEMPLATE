@@ -208,6 +208,19 @@ execution:
         self.assertFalse(result.valid)
         self.assertIn("prep-not-accepted", {issue.code for issue in result.errors})
 
+    def test_prep_status_contradiction_fails(self):
+        with tempfile.TemporaryDirectory() as raw:
+            directory = Path(raw)
+            _write(directory, "FACTORY.md", FACTORY_STUB)
+            _write(
+                directory,
+                "HARNESS-001.md",
+                HARNESS_STUB.replace("prep_status: accepted", "prep_status: failed"),
+            )
+            result = validator.validate_pack(directory, directory / "FACTORY.md")
+        self.assertFalse(result.valid)
+        self.assertIn("prep-status-contradiction", {issue.code for issue in result.errors})
+
     def test_cli_json_example_pack(self):
         completed = subprocess.run(
             [sys.executable, str(SCRIPT), "--json", str(PACK), "--factory", str(FACTORY)],

@@ -1,8 +1,10 @@
-# Harness profiles
+# Executor profiles
 
-Tickets, not the PRD, assign the executing **harness**, **model**, **skills**, and **exact prompt**. The PRD stays product-authoritative and provider-neutral. This file is the portable contract those ticket fields reference.
+Tickets, not the PRD, assign the executing **executor**, **model**, **skills**, and **exact prompt**. The PRD stays product-authoritative and provider-neutral. This file is the portable **executor** contract those ticket fields reference.
 
-A harness is the runtime that reads one approved implementation issue and produces evidenced change. Models, TUIs, IDEs, and app-builder sandboxes are not interchangeable: they see different files, talk to different users, and can prove different kinds of done.
+**Naming.** The HARNESS *product* is the cockpit/control plane. An **executor** is the worker runtime on one ticket (`grok-build`, `claude-code`, `codex`, `cursor`, `pi`, `human`). `HARNESS-001…006` are factory/executor-enablement tickets, not the HARNESS product. `execution.executor` is the ticket field (`harness:` is a deprecated alias the validator still accepts).
+
+An executor is the runtime that reads one approved implementation issue and produces evidenced change. Models, TUIs, IDEs, and app-builder sandboxes are not interchangeable: they see different files, talk to different users, and can prove different kinds of done.
 
 ```yaml
 profile_ids:
@@ -20,7 +22,7 @@ Use `n/a — <reason>` only when a field genuinely does not apply. Do not invent
 
 ## Shared assignment rules
 
-1. Every **implementation** and **hardening** ticket MUST name `harness`, `model`, `role`, `skills`, and `exact_prompt`. Parent tickets are planning containers: set `harness: none — delivered by child issues`.
+1. Every **implementation** and **hardening** ticket MUST name `executor`, `model`, `role`, `skills`, and `exact_prompt`. Parent tickets are planning containers: set `executor: none — delivered by child issues`.
 2. **Generator, verifier, and auditor SHOULD be different model classes.** When policy requires vendor diversity, they SHOULD be different vendors. The implementer may not mark its own work done.
 3. Load named **skills before the first edit**. A skill is a harness-local instruction pack (Claude/Codex `SKILL.md`, Grok Build `.grok/skills/<name>/SKILL.md`, Cursor rules). If the named skill does not exist in that harness, stop; do not silently substitute.
 4. The **exact prompt** is the literal text given to the harness. It must name the Linear issue, forbid PRD-wide scope expansion, name authorized external writes, and point at this ticket's SDD/TDD/DoD.
@@ -166,7 +168,7 @@ A person executes the ticket.
 
 ---
 
-## Choosing a harness
+## Choosing an executor
 
 ```text
 Is the outcome a previewable web slice for a chat-only user?
@@ -178,7 +180,7 @@ Is the work irreversible, access-gated, or judgment-only?
 Is the owner-approved TUI Pi, and is it installed?
   yes -> pi
 Is this a parent/planning issue?
-  yes -> harness: none
+  yes -> executor: none
 ```
 
 If two harnesses could work, pick the one that can produce the **strongest evidence** for the acceptance scenarios. Record the choice and the rejected alternative in the ticket's execution notes.

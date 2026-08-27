@@ -16,6 +16,18 @@ The list of tickets is allowed to be non-deterministic over time. A ticket that 
 
 This is the interoperability rule. It applies to every TUI.
 
+### Two-axis authority
+
+| Axis | Order | Ticket may |
+|------|-------|------------|
+| **Behavior** | decisions → PRD → versioned contracts | Narrow, never override |
+| **Execution** | frozen ticket → revision-pinned links and addenda | Govern the current assignment |
+| **Retrieval** | shared knowledge graph / index | Never become authority |
+
+Suggested wording everywhere: *The PRD and approved decisions govern product behavior. The frozen ticket governs the current execution assignment and may narrow, but never override, those sources.* The graph is how every TUI minimizes context. It is not a second backlog.
+
+**HARNESS vs executor.** HARNESS (uppercase product) is the cockpit. `execution.executor` is the worker TUI on one ticket. `HARNESS-001…006` are factory/executor-enablement ids. FACTORY.md is the owner-approved **join** of SOFTWARE and the chosen executors — not a fourth company product.
+
 | Layer | Job | Must not |
 |-------|-----|----------|
 | **Ticket + linked files + addenda** | Ground truth for the assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
@@ -87,13 +99,13 @@ Keep these distinct. Collapsing them is how factories start rubber-stamping them
 
 | Role | Who | Authority | Must not |
 |------|-----|-----------|----------|
-| **Owner** | Human accountable for the product | Chooses orchestrator, approves downselect, approves tracker writes, accepts scope changes | Delegate irreversible calls to a model |
-| **Orchestrator** | One TUI + model, user-defined | Decompose, assign harness/model/skills, schedule parallel vs sequential, replan backlog | Implement every ticket; silently rewrite in-progress work; mark done |
-| **Implementer** | Ticket-assigned TUI + model | Execute one approved issue inside its write set | Close the issue; expand from the full PRD |
-| **Verifier** | Different model class (different vendor when policy requires) | Accept or reject the evidence pack | Implement the same ticket |
+| **Owner** | Human accountable for the product | Chooses orchestrator, approves downselect, **closes tickets** (or authorizes automation), accepts scope changes | Delegate irreversible calls to a model |
+| **Orchestrator** | One TUI + model, user-defined | Decompose, assign executor/model/skills, schedule parallel vs sequential, replan backlog | Implement every ticket; silently rewrite in-progress work; **mark done** |
+| **Implementer** | Ticket-assigned executor + model | Execute one approved issue inside its write set | Close the issue; expand from the full PRD |
+| **Verifier** | Fresh context; risk-based identity (see §6.1) | Accept or reject the evidence pack | Implement the same ticket; close it |
 | **Auditor** | Optional independent pass | Sample tickets, factory drift, cost, security | Be the orchestrator of record |
 
-The orchestrator is the driving force of development. It is not automatically the implementer. Prefer a different implementer harness or at least a different model class per ticket. Same-TUI orchestrator+implementer is allowed only when the verifier is independent.
+The orchestrator is the driving force of development. It is not automatically the implementer. Same-TUI orchestrator+implementer is allowed for calibration and `lite` work **if** the verifier is a fresh independent context. `strict` work requires a separate execution identity/context.
 
 ---
 
@@ -188,9 +200,11 @@ Default set. Delete any that are truly n/a; do not invent extra ones.
 | HARNESS-003 | Approved skills/hooks load; **shared graph reachable** from each downselected TUI | Each named skill opened; graph query succeeds or `none` is justified; missing = fail |
 | HARNESS-004 | Compute + network proven for the downselect | Command that ran where it will run |
 | HARNESS-005 | Issue tracker project/board exists or markdown pack path agreed | Tracker id or `work/ticket-pack/` |
-| HARNESS-006 | Calibration ticket executed end-to-end | One vertical slice (see `examples/TKT-EXAMPLE.md`) through implementer + verifier |
+| HARNESS-006 | Calibration executed end-to-end | **Stage A:** synthetic plumbing (`examples/TKT-EXAMPLE.md`). **Stage B:** first representative *real* product slice. Both through implementer + verifier |
 
-HARNESS-006 is the gate that prevents a beautiful YAML factory that cannot actually ship a note to a list. If calibration fails, **do not author the product ticket pack**. Fix the factory.
+HARNESS-006 prevents a beautiful YAML factory that cannot ship a note to a list. Stage A may be synthetic. **Do not scale the product ticket pack until Stage B passes.** If either stage fails, fix the factory.
+
+`validate_ticket_pack.py` fails when `FACTORY.md` `prep.status` is `accepted` but any listed HARNESS ticket is missing, failed, or unaccepted.
 
 All product implementation tickets are `blocked by` the prep wave. Parent FR tickets may exist as planning containers; they are not executable until prep is green.
 
@@ -204,13 +218,13 @@ The orchestrator authors the pack. A human reviews it. Tracker writes stay exter
 
 Not every ticket needs the full SDD/TDD/execution cathedral. Pick a band. Escalate; do not start at max.
 
-| Band | Use for | Required |
-|------|---------|----------|
-| `lite` | Docs, copy, obvious bug, mechanical rename | Outcome, write set, one verification command, DoD |
-| `standard` | Default vertical slice | Full `LINEAR-TICKET-TEMPLATE.md` minus unused `n/a` fields |
-| `strict` | Auth, data lifecycle, payments, secrets, public contract, irreversible migration, eval/LLM | Standard + independent auditor + rollout/rollback proof |
+| Band | Use for | Required | Verifier |
+|------|---------|----------|----------|
+| `lite` | Docs, copy, obvious bug, mechanical rename | Outcome, write set, one verification command, DoD, executor assignment | Optional by policy |
+| `standard` | Default vertical slice | Full `LINEAR-TICKET-TEMPLATE.md` minus unused `n/a` fields | Fresh `execution_context_id`; same family permitted |
+| `strict` | Auth, data lifecycle, payments, secrets, public contract, irreversible migration, eval/LLM | Standard + independent auditor + rollout/rollback proof | Separate executor identity/context; prefer different family/vendor + auditor |
 
-If the orchestrator cannot justify `strict`, it is `standard`. If it cannot justify `standard`, it is `lite`. Custom tickets that need **more** than strict (red-team, formal eval, hardware) add sections; they do not delete the base contract.
+`validate_ticket.py` **branches by intensity**. A lite ticket must not be failed for missing the SDD cathedral. `capability_tier` is cost/quality, not independence. If the orchestrator cannot justify `strict`, it is `standard`; if it cannot justify `standard`, it is `lite`.
 
 ### 6.2 Prescription mix
 
@@ -317,11 +331,12 @@ A ticket may be closed only when **all** of these are true:
 1. Intensity-appropriate DoD checkboxes are checked from artifacts, not memory
 2. Every required check is `passed` or `not run` with owner + disposition
 3. Diff ⊆ allowed write set
-4. Named verifier accepted
+4. Named verifier(s) accepted (lite: policy may skip an independent model)
 5. No unauthorized external writes
 6. Orchestrator has run the replan step for this close (or recorded `n/a — last ticket in wave`)
+7. `closure.actor` (`owner` or `authorized-automation`) performs the close
 
-The implementer never closes. The verifier never implements. The orchestrator never treats "the model said it was done" as close.
+The implementer never closes. The verifier never implements and never closes. The orchestrator never treats "the model said it was done" as close. The orchestrator must not mark done.
 
 ---
 

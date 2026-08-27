@@ -270,6 +270,20 @@ def validate_pack(pack_dir: Path, factory_path: Path) -> PackResult:
                 )
             )
 
+    if factory.prep_status in {"accepted", "complete", "green"}:
+        for temp_id in factory.prep_tickets:
+            ticket = by_id.get(temp_id)
+            if ticket is None:
+                continue
+            status = (ticket.prep_status or "").lower()
+            if status not in {"accepted", "complete", "green"}:
+                errors.append(
+                    Issue(
+                        "prep-status-contradiction",
+                        f"FACTORY prep.status is '{factory.prep_status}' but {temp_id} has prep_status={ticket.prep_status or 'unset'}.",
+                    )
+                )
+
     missing_prep = [temp_id for temp_id in factory.prep_tickets if temp_id not in by_id]
     for temp_id in missing_prep:
         errors.append(Issue("missing-prep-ticket", f"Factory lists {temp_id} but the pack has no matching file."))

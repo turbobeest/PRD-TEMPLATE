@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "validate_ticket.py"
 TICKET_TEMPLATE = ROOT / "LINEAR-TICKET-TEMPLATE.md"
 EXAMPLE = ROOT / "examples" / "TKT-EXAMPLE.md"
+LITE = ROOT / "examples" / "TKT-LITE-EXAMPLE.md"
 PROFILES = ROOT / "HARNESS-PROFILES.md"
 PROCESS = ROOT / "TICKET-DEVELOPMENT-PROCESS.md"
 FACTORY = ROOT / "FACTORY.example.md"
@@ -40,6 +41,11 @@ class ValidateTicketTests(unittest.TestCase):
     def test_example_ticket_passes(self):
         result = validator.validate(EXAMPLE)
         self.assertTrue(result.valid, result.errors)
+
+    def test_lite_ticket_passes_without_sdd_cathedral(self):
+        result = validator.validate(LITE)
+        self.assertTrue(result.valid, result.errors)
+        self.assertEqual("lite", validator._intensity(LITE.read_text(encoding="utf-8"), validator._execution_block(LITE.read_text(encoding="utf-8"))))
 
     def test_harness_profiles_pass(self):
         result = validator.validate_harness_profiles(PROFILES)

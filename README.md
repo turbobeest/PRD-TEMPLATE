@@ -10,7 +10,7 @@ This repository is not an app. It is the contract between:
 
 It is designed so Claude Code, Codex, Grok Build, Cursor, Pi, or a human can all play **orchestrator** or **implementer** without the PRD becoming a vendor prompt dump.
 
-**Status.** v3.2.2 is on `main` (`v3.2.2`). The 14-section PRD audit is frozen. Factory process is additive. Next: Codex and Claude Code adjudication of this architecture.
+**Status.** v3.3 is on `main`. The 14-section PRD audit is frozen. Factory/ticket contract is the Codex+Grok consensus pass. Next: Claude Code review of v3.3.
 
 ---
 
@@ -28,14 +28,14 @@ The list of tickets may change. **The ticket currently being executed may not**,
 
 ### First-class rule
 
-**The ticket is ground truth. The shared knowledge graph is shared retrieval. TUI-local notes are forbidden.**
+**The PRD governs behavior. The frozen ticket governs execution. The graph only retrieves.**
 
-- Linear / Jira / GitHub / markdown issue **plus the files it links** hold the assignment, tests, prompt, and close. Any TUI can continue the same issue.
-- **Yellow-zone depth** (physics, long schemas, eval sets) goes in versioned **addenda** listed on the ticket, embedded as collapsed details/attachments on the tracker — not stuffed into the body, not a TUI notebook. Red zone: split the ticket.
-- A TUI-neutral knowledge graph indexes code, PRD, tickets, contracts, and addenda so every TUI **minimizes context** instead of pasting the full PRD.
-- `AGENTS.md` and `CLAUDE.md` stay short and in lockstep. They are not notebooks.
-- Do not create `TODO.md`, `PLAN.md`, `NOTES.md`, recap dumps, or TUI-only memory. If graph and ticket conflict, stop — ticket wins.
-- Hard slices may name **multiple frontier verifiers** on that same ticket. They inspect the ticket + diff + evidence, not a private chat.
+- **Behavior authority:** decisions → PRD → versioned contracts. A ticket may *narrow* these, never override them.
+- **Execution authority:** frozen ticket + revision-pinned links/addenda. Any TUI continues the same issue. `closure.actor` (owner or authorized-automation) is the only closer.
+- **Retrieval:** TUI-neutral knowledge graph. Not a second backlog. Not Claude-only or Codex-only memory.
+- **HARNESS vs executor.** HARNESS is the cockpit product. `execution.executor` is the worker runtime on one ticket. `HARNESS-001…006` are factory enablement ids.
+- **Yellow-zone depth** goes in versioned **addenda**. Red zone: split the ticket.
+- `AGENTS.md` and `CLAUDE.md` stay short and in lockstep. No `TODO.md` / `PLAN.md` / `NOTES.md`.
 
 ```text
 Approved PRD
@@ -94,11 +94,14 @@ This repository is the **SOFTWARE** contract. That is the impetus for how the PR
 
 It is one of three layers. They are separate products. **This repo is not the other two.**
 
-| Layer | Question it answers | Lives here? |
-|-------|---------------------|-------------|
-| **PRODUCT** | What should exist, and is it worth building? Discovery, idea validation, BMC, operational views, pitch, finances | No. Its output is an approved problem/scope that *feeds* the PRD |
-| **SOFTWARE** | What exactly will we build, with which factory, and which tickets? 14-section PRD + downselect + harness prep + living tickets | **Yes. This repository.** |
-| **HARNESS** | Which TUI/model is the cockpit that drives the others on a given program? | No. It *consumes* `FACTORY.md` and the ticket pack |
+| Layer | Owns | Produces | This repo? |
+|-------|------|----------|------------|
+| **PRODUCT** | Desirability, problem evidence, intended value, go/no-go | Versioned product brief | Boundary only: [`PRODUCT-BRIEF-TEMPLATE.md`](PRODUCT-BRIEF-TEMPLATE.md) |
+| **SOFTWARE** | Behavior, architecture, SDD/TDD, acceptance, decomposition | Approved PRD + immutable ticket pack | **Yes. This repository.** |
+| **HARNESS** | Cockpit / control plane: which TUI drives the others | Capability routing and evidence transport | No. Consumes `FACTORY.md` + tickets |
+| **FACTORY** | Owner-approved **join** of SOFTWARE and executors | Versioned program manifest | Record only: `FACTORY.md` — not a fourth company product |
+
+Invariant: *Product decides why and what is worth building. Software specifies exactly what must be built and proven. The executor (ticket field) is how an authorized runtime executes it. HARNESS (product) is the cockpit that can drive those executors. A frozen ticket is the Software-to-executor execution envelope.*
 
 Why the PRD is written this way, given that split:
 
@@ -115,17 +118,20 @@ Words in this repo mean the layers above, not a company brand. Company products,
 
 | File | Layer | Job |
 |------|-------|-----|
+| [`PRODUCT-BRIEF-TEMPLATE.md`](PRODUCT-BRIEF-TEMPLATE.md) | PRODUCT → SOFTWARE | Versioned brief: problem, value, go/no-go |
 | [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | SOFTWARE spec | 14-section architect-audit PRD + appendices B–D |
 | [`TICKET-DEVELOPMENT-PROCESS.md`](TICKET-DEVELOPMENT-PROCESS.md) | Factory process | Orchestrator, catalog, prep, intensity, replan |
 | [`FACTORY.example.md`](FACTORY.example.md) | Program record | Copy to `FACTORY.md`: driving TUI + downselect |
 | [`RESOURCE-CATALOG.example.md`](RESOURCE-CATALOG.example.md) | Universe | Dated SOTA capabilities. Not permission. |
-| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | TUI runtime | What Grok Build / Claude / Codex / Cursor / Pi / human can *prove* |
+| [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | Executor runtimes | What Grok Build / Claude / Codex / Cursor / Pi / human can *prove* |
 | [`HARNESS-PREP-TICKET-TEMPLATE.md`](HARNESS-PREP-TICKET-TEMPLATE.md) | Prep tickets | Factory-enabling work that blocks product tickets |
-| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Dev tickets | SDD + TDD + execution assignment + results-proven close |
-| [`AGENTS.example.md`](AGENTS.example.md) | Repo overlay | Short: tickets are ground truth; graph is shared retrieval |
+| [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Dev tickets | SDD + TDD + execution envelope + results-proven close |
+| [`SYNC-MANIFEST.example.md`](SYNC-MANIFEST.example.md) | Tracker adapter | temp_id ↔ tracker_id + digests; drift = cancel-and-replace |
+| [`AGENTS.example.md`](AGENTS.example.md) | Repo overlay | Short: two-axis authority; graph is retrieval |
 | [`CLAUDE.example.md`](CLAUDE.example.md) | Repo overlay | Lockstep with AGENTS.md; no Claude-only notes |
 | [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Repo overlay | Chat + preview user; agent-run QA |
-| [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration | Density target for one Grok Build implementation ticket |
+| [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration | Density target for one Grok Build **standard** ticket |
+| [`examples/TKT-LITE-EXAMPLE.md`](examples/TKT-LITE-EXAMPLE.md) | Calibration | Intensity=`lite` contract (no SDD cathedral) |
 | [`examples/ticket-pack/`](examples/ticket-pack) | Calibration | Full mini-pack the semantic validator must pass |
 | [`examples/addenda/TEMPLATE.md`](examples/addenda/TEMPLATE.md) | Yellow-zone depth | Markdown addendum linked from a ticket, embedded on tracker sync |
 | [`scripts/validate_prd.py`](scripts/validate_prd.py) | Gate 1 | PRD structure (14 IDs, diagrams, FR blocks) |
@@ -245,7 +251,7 @@ TUI/harness · pinned `vendor.model` · effort/latency/token budget (`n/a` if th
 
 Some tickets need **less**. Some need **more** (device farm, legal, formal eval) — add a named catalog resource; do not invent a side channel.
 
-Parents are planning containers (`harness: none`). Never give a parent to an implementer while children are undefined.
+Parents are planning containers (`executor: none`). Never give a parent to an implementer while children are undefined.
 
 ---
 
@@ -335,7 +341,7 @@ python scripts/validate_prd.py PRD-TEMPLATE.md
 python scripts/validate_prd.py --strict docs/prd/approved.md
 
 # Ticket shape, harness profiles, process doc, factory record
-python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md \
+python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md examples/TKT-LITE-EXAMPLE.md \
   --profiles HARNESS-PROFILES.md \
   --process TICKET-DEVELOPMENT-PROCESS.md \
   --factory FACTORY.example.md \
@@ -423,8 +429,9 @@ Write examples/replan/TEMPLATE.md. Ask the owner before scope/cost/security/trac
 
 - Product behavior living only in a ticket (that is a PRD amendment)
 - Factory permission inferred from “the catalog exists”
-- Max-prescription theater on lite work
-- Same model class implementing and verifying
+- Max-prescription theater on lite work (and a validator that enforces it)
+- Treating `capability_tier` as verifier independence
+- Calling the worker TUI "HARNESS" (that word is the cockpit product; the ticket field is `executor`)
 - Marking skipped checks as passed
 - Asking a Grok Build user to run terminal commands
 - Silent extra files outside the write set
@@ -436,16 +443,19 @@ Write examples/replan/TEMPLATE.md. Ask the owner before scope/cost/security/trac
 
 ## Adjudication
 
-This v3.2.2 architecture is the joint draft for Grok Build, Codex, and Claude Code to review. The frozen part is the 14-section PRD. The living part is factory process: orchestrator choice, downselect, intensity, waves, replan, ticket-as-ground-truth, shared graph, and addenda.
+v3.3 is the Grok+Codex consensus pass on the v3.2.3 draft. Frozen: 14-section PRD audit. Living: factory/ticket contract.
 
-Disagreements we want those reviews to settle:
+| Question | Vote |
+|----------|------|
+| Intensity bands | Keep `lite / standard / strict`. Validator **branches** by band. |
+| Calibration | Two-stage: synthetic plumbing (notes example) **then** first real product slice before scaling the pack. |
+| Orchestrator as implementer | Allowed for calibration and `lite` with a fresh verifier context. `strict` requires a separate execution identity. |
+| Tracker | Markdown canonical. Linear/Jira/GitHub are adapters + `SYNC-MANIFEST`. Drift = cancel-and-replace. |
+| Ground truth | Two axes. PRD/decisions = behavior. Frozen ticket = execution. Graph = retrieval. |
+| Naming | HARNESS = cockpit product. `execution.executor` = worker. FACTORY = join record, not a fourth product. |
+| Close | `closure.actor`: owner or authorized-automation. |
 
-1. Is `lite / standard / strict` the right number of intensity bands?
-2. Must calibration (HARNESS-006) be a real product slice, or may it be the notes example?
-3. Should the orchestrator be forbidden from also implementing, or only required to use a different model class?
-4. Is markdown-first then tracker-sync the right default, or should Linear be assumed?
-
-Until that pass lands, treat this README as the source of narrative truth and the templates as the source of contract truth.
+Claude Code still owes a review of **v3.3**. Until then, treat this README as narrative truth and the templates as contract truth.
 
 ---
 

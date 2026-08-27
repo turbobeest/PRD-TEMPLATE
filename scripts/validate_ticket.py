@@ -29,12 +29,23 @@ REQUIRED_HEADINGS = (
     "## 14. Results-proven analysis",
 )
 
+LITE_HEADINGS = (
+    "## 1. Focused outcome",
+    "## 4. Scope boundary",
+    "## 11. Definition of done",
+    "## 13. Execution assignment",
+)
+
+STRICT_EXTRA_HEADINGS = (
+    "## 10. Rollout, rollback, and operational proof",
+)
+
 REQUIRED_EXECUTION_KEYS = (
     "intensity",
-    "harness",
-    "harness_profile",
+    "executor",
+    "executor_profile",
     "model",
-    "model_class",
+    "capability_tier",
     "role",
     "compute_profile",
     "skills",
@@ -44,14 +55,33 @@ REQUIRED_EXECUTION_KEYS = (
     "context",
     "tui_local_memory",
     "context_budget",
+    "required_capabilities",
     "exact_prompt",
     "stop_conditions",
     "authorized_external_writes",
     "user_communication",
     "evidence_actor",
-    "verifier_harness",
+    "verifier_executor",
     "verifier_model",
 )
+
+LITE_EXECUTION_KEYS = (
+    "intensity",
+    "executor",
+    "model",
+    "role",
+    "exact_prompt",
+    "authorized_external_writes",
+    "evidence_actor",
+    "required_capabilities",
+)
+
+KEY_ALIASES = {
+    "executor": ("executor", "harness"),
+    "executor_profile": ("executor_profile", "harness_profile"),
+    "verifier_executor": ("verifier_executor", "verifier_harness"),
+    "capability_tier": ("capability_tier", "model_class"),
+}
 
 REQUIRED_HARNESS_PROFILES = (
     "grok-build",
@@ -62,10 +92,11 @@ REQUIRED_HARNESS_PROFILES = (
     "human",
 )
 
-KNOWN_HARNESSES = REQUIRED_HARNESS_PROFILES + ("none", "other")
+KNOWN_EXECUTORS = REQUIRED_HARNESS_PROFILES + ("none", "other")
 
 PROCESS_HEADINGS = (
     "## 0. First-class rule",
+    "### Two-axis authority",
     "### Context budget and addenda",
     "## 3. Orchestrator selection",
     "## 4. Three resource layers",
@@ -130,11 +161,46 @@ def _execution_block(text: str) -> str | None:
     return match.group(0)
 
 
-def _validate_headings(text: str) -> list[Issue]:
-    issues: list[Issue] = []
-    for heading in REQUIRED_HEADINGS:
-        if heading not in text:
-            issues.append(Issue("missing-heading", f"Missing required heading '{heading}'."))
+def _has_key(block: str, key: str) -> bool:
+    for name in KEY_ALIASES.get(key, (key,)):
+        if _contains_yaml_key(block, name):
+            return True
+    return False
+
+
+def _key_value(block: str, key: str) -> str | None:
+    for name in KEY_ALIASES.get(key, (key,)):
+        match = re.search(rf"(?m)^\s*{re.escape(name)}:\s*(?P<value>.+)$", block)
+        if match:
+            return match.group("value").strip().strip("\"'")
+    return None
+
+
+def _intensity(text: str, block: str | None) -> str:
+    raw = _key_value(block or "", "intensity") if block else None
+    if not raw:
+        return "standard"
+    if "|" in raw or "<" in raw:
+        return "standard"
+    token = raw.split()[0].strip().lower()
+    if token in {"lite", "standard", "strict"}:
+        return token
+    return "standard"
+
+
+def _validate_headings(text: str, intensity: str) -> list[Issue]:
+    required = LITE_HEADINGS if intensity == "lite" else REQUIRED_HEADINGS
+    issues = [
+        Issue("missing-heading", f"Missing required heading '{heading}' for intensity={intensity}.")
+        for heading in required
+        if heading not in text
+    ]
+    if intensity == "strict":
+        for heading in STRICT_EXTRA_HEADINGS:
+            if heading not in text:
+                issues.append(
+                    Issue("missing-heading", f"Missing required heading '{heading}' for intensity=strict.")
+                )
     return issues
 
 
@@ -145,24 +211,34 @@ def _validate_execution(text: str) -> tuple[list[Issue], list[Issue]]:
     if not block:
         return [Issue("missing-execution-block", "Ticket is missing a machine-readable `execution:` YAML block.")], []
 
-    for key in REQUIRED_EXECUTION_KEYS:
-        if not _contains_yaml_key(block, key):
-            errors.append(Issue("missing-execution-key", f"execution block is missing '{key}'."))
+    intensity = _intensity(text, block)
+    keys = LITE_EXECUTION_KEYS if intensity == "lite" else REQUIRED_EXECUTION_KEYS
+    for key in keys:
+        if not _has_key(block, key):
+            errors.append(Issue("missing-execution-key", f"execution block is missing '{key}' (intensity={intensity})."))
 
-    harness_match = re.search(r"(?m)^\s*harness:\s*(?P<value>.+)$", block)
-    if harness_match:
-        raw = harness_match.group("value").strip().strip("\"'")
-        token = raw.split()[0].split("|")[0].strip() if raw else ""
-        if token and token not in KNOWN_HARNESSES and "<" not in raw:
-            errors.append(
-                Issue(
-                    "unknown-harness",
-                    f"Unknown harness '{token}'. Use one of: {', '.join(KNOWN_HARNESSES)}.",
+    if intensity in {"standard", "strict"}:
+        for extra in ("closure", "freeze"):
+            if extra not in text:
+                warnings.append(
+                    Issue(
+                        "missing-envelope-block",
+                        f"Ticket intensity={intensity} should declare a `{extra}:` block (actor/revision).",
+                    )
                 )
+
+    executor_raw = _key_value(block, "executor") or ""
+    token = executor_raw.split()[0].split("|")[0].strip() if executor_raw else ""
+    if token and token not in KNOWN_EXECUTORS and "<" not in executor_raw:
+        errors.append(
+            Issue(
+                "unknown-executor",
+                f"Unknown executor '{token}'. Use one of: {', '.join(KNOWN_EXECUTORS)}.",
             )
+        )
 
     if "exact_prompt:" in block and re.search(r"(?ms)exact_prompt:\s*\|\s*\n\s*$", block):
-        errors.append(Issue("empty-exact-prompt", "execution.exact_prompt must contain the literal harness prompt."))
+        errors.append(Issue("empty-exact-prompt", "execution.exact_prompt must contain the literal executor prompt."))
 
     if "grok-build" in block and "user_communication:" in block:
         if re.search(r"(?m)^\s*user_communication:\s*local-tui\b", block):
@@ -202,11 +278,14 @@ def validate(path: Path) -> ValidationResult:
 
     errors: list[Issue] = []
     warnings: list[Issue] = []
-    errors.extend(_validate_headings(text))
+    block = _execution_block(text)
+    intensity = _intensity(text, block)
+    errors.extend(_validate_headings(text, intensity))
     exec_errors, exec_warnings = _validate_execution(text)
     errors.extend(exec_errors)
     warnings.extend(exec_warnings)
-    errors.extend(_validate_evidence_actor_table(text))
+    if intensity != "lite":
+        errors.extend(_validate_evidence_actor_table(text))
     return ValidationResult(str(path), not errors, tuple(errors), tuple(warnings))
 
 
@@ -222,7 +301,7 @@ def validate_harness_profiles(path: Path) -> ValidationResult:
         heading = f"## Profile: `{profile_id}`"
         if heading not in text:
             errors.append(Issue("missing-harness-profile", f"HARNESS-PROFILES.md is missing {heading}."))
-    for token in ("exact prompt skeleton", "Shared assignment rules", "Choosing a harness"):
+    for token in ("exact prompt skeleton", "Shared assignment rules", "Choosing an executor"):
         if token.lower() not in text.lower():
             errors.append(Issue("missing-harness-section", f"HARNESS-PROFILES.md is missing '{token}'."))
     return ValidationResult(str(path), not errors, tuple(errors), ())

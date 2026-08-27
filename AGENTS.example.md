@@ -6,9 +6,9 @@ Copy to the repository root. Keep `CLAUDE.md` in lockstep (same rules; no Claude
 
 ## First-class rule
 
-1. **The ticket is ground truth.** The Linear / Jira / GitHub / markdown issue **and the files it links** hold the assignment, tests, and definition of done. Any TUI must continue the same issue with no private notes.
-2. **The shared knowledge graph is how every TUI minimizes context.** Query it for code facts, prior tickets, and the PRD excerpts the ticket cites. Do not paste the full PRD. Do not keep a TUI-only memory, `TODO.md`, `PLAN.md`, `NOTES.md`, recap file, or session dump. The graph is shared and TUI-neutral. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
-3. **Do not invent a parallel task list.** The orchestrator updates the tracker. The implementer runs one ticket. Multi-model inspection is a named `verifiers` panel on that ticket, not a side chat.
+1. **Two-axis ground truth.** Behavior: decisions → PRD → versioned contracts. Execution: the frozen ticket + pinned addenda. The graph is retrieval, never authority. The ticket may narrow, never override, the PRD. Any TUI continues the same issue with no private notes.
+2. **The shared knowledge graph is how every TUI minimizes context.** Query it for code facts, prior tickets, and the PRD excerpts the ticket cites. Do not paste the full PRD. Do not keep a TUI-only memory, `TODO.md`, `PLAN.md`, `NOTES.md`, recap file, or session dump. If graph and ticket conflict, **stop** — PRD/decisions win on behavior; frozen ticket wins on assignment; report the conflict.
+3. **Do not invent a parallel task list.** Orchestrator updates the tracker. Implementer runs one ticket. `closure.actor` (owner) closes. Multi-model inspection is a named `verifiers` panel on that ticket.
 
 ## Sources of truth (this order)
 

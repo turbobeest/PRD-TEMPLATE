@@ -46,12 +46,20 @@ delivery:
     - "src/lib/auth/**"
   rollout_gate: n/a — preview-only slice
 
+freeze:
+  status: draft
+  revision: "example-unfrozen"
+  prompt_contract_version: "1.0"
+
 execution:
   intensity: standard
-  harness: grok-build
-  harness_profile: "HARNESS-PROFILES.md#grok-build"
+  executor: grok-build
+  executor_profile: "HARNESS-PROFILES.md#grok-build"
   model: xai.grok-4.5
-  model_class: frontier
+  capability_tier: frontier
+  vendor: xai
+  model_family: grok-4.5
+  execution_context_id: fresh
   role: implementer
   compute_profile:
     effort: n/a
@@ -62,17 +70,25 @@ execution:
   memory: none
   tui_local_memory: forbidden
   catalog_ids: ["RES-tui-grok-build", "RES-model-grok-45", "RES-skill-design-ui", "RES-compute-grok-sandbox", "RES-qa-browser-smoke"]
+  required_capabilities:
+    - repository.read-write
+    - preview.live
+    - browser.desktop
+    - browser.mobile
+    - production-build-smoke
   context: ticket+linked-contracts+addenda+graph-retrieval
   context_budget: green
-  verifier_harness: human
-  verifier_model: independent-class
+  verifier_executor: human
+  verifier_model: independent-owner
   verifiers:
-    - harness: human
-      model: independent-class
+    - executor: human
+      model: independent-owner
+      capability_tier: n/a
+      execution_context_id: fresh
       role: verifier
   exact_prompt: |
     Implement approved Linear issue TKT-FR001-01 using only its stated scope and linked contracts.
-    Harness: grok-build. Model: xai.grok-4.5. Role: implementer. Intensity: standard.
+    Executor: grok-build. Model: xai.grok-4.5. Role: implementer. Intensity: standard.
     Load skills in this order before any edit: design-ui.
     Query the shared knowledge graph if downselected and reachable; otherwise use this ticket and linked files only.
     Do not create TUI-local notes, TODO.md, PLAN.md, or expand AGENTS.md/CLAUDE.md.
@@ -91,6 +107,10 @@ execution:
   authorized_external_writes: ["none"]
   user_communication: chat-preview
   evidence_actor: agent
+
+closure:
+  actor: owner
+  requires: [verifier-accepted, evidence-complete, replan-recorded]
 ```
 
 ## 1. Focused outcome

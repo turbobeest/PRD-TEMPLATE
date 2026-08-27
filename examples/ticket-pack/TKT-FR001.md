@@ -21,10 +21,10 @@ source:
 
 execution:
   intensity: standard
-  harness: none
-  harness_profile: none
+  executor: none
+  executor_profile: none
   model: n/a
-  model_class: n/a
+  capability_tier: n/a
   role: parent
   compute_profile:
     effort: n/a
@@ -35,7 +35,7 @@ execution:
   memory: none
   catalog_ids: []
   context: ticket+linked-contracts
-  verifier_harness: human
+  verifier_executor: human
   verifier_model: independent-class
   exact_prompt: |
     Parent planning container. Do not implement. Delivered by child issues.

@@ -15,7 +15,7 @@ tracker:
 
 execution:
   intensity: lite
-  harness: grok-build
+  executor: grok-build
   model: xai.grok-4.5
   role: orchestrator-operator
   catalog_ids: [RES-tui-grok-build, RES-qa-browser-smoke]

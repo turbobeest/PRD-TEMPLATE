@@ -25,7 +25,7 @@ source:
 
 execution:
   intensity: lite
-  harness: grok-build | claude-code | codex | cursor | pi | human
+  executor: grok-build | claude-code | codex | cursor | pi | human
   model: "<vendor.model>"
   role: orchestrator-operator
   skills: []

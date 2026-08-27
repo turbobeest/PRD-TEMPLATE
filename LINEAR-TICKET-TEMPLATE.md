@@ -2,7 +2,7 @@
 
 This is the compilation target for an approved PRD. Create one file per proposed Linear issue, review the complete ticket graph, and only then synchronize it to Linear. An implementation model receives one approved implementation ticket plus its explicitly linked contracts—not the full PRD as an undifferentiated prompt.
 
-The ticket is also the **execution assignment**. It names intensity, harness, model, compute knobs, skills, hooks, memory, catalog ids, exact prompt, stop conditions, authorized external writes, and the independent verifier. Prescriptions MUST be a subset of `FACTORY.md` downselect. `HARNESS-PROFILES.md` is the portable TUI contract. `TICKET-DEVELOPMENT-PROCESS.md` is the orchestrator / harness-prep / living-backlog contract.
+The ticket is also the **execution envelope**. It names intensity, executor, model, capabilities, compute knobs, skills, hooks, memory, catalog ids, exact prompt, stop conditions, authorized external writes, verifier panel, freeze revision, and closure actor. Prescriptions MUST be a subset of `FACTORY.md` downselect. `HARNESS-PROFILES.md` holds **executor** profiles (the HARNESS *product* is the cockpit). `TICKET-DEVELOPMENT-PROCESS.md` is the orchestrator / prep / living-backlog contract.
 
 Intensity bands: `lite` (outcome + one proof + DoD), `standard` (this template with unused fields `n/a`), `strict` (standard + auditor + rollout proof). Escalate; do not start at max. Harness-prep work uses `HARNESS-PREP-TICKET-TEMPLATE.md`, not this file.
 
@@ -46,6 +46,7 @@ source:
       title: "<short name>"
       load: required | on-demand
       reason: "yellow-zone depth — keep the ticket body the assignment"
+      revision: "<git blob or sha256 or n/a>"
 
 delivery:
   risk: low | medium | high | critical
@@ -54,38 +55,54 @@ delivery:
   protected_paths: ["<path or none>"]
   rollout_gate: "<gate id or n/a>"
 
+freeze:
+  status: draft | frozen | cancelled
+  revision: "<git commit of this ticket + pinned addenda, or content hash>"
+  prompt_contract_version: "1.0"
+
 execution:
   intensity: lite | standard | strict
-  harness: grok-build | claude-code | codex | cursor | pi | human | none
-  harness_profile: "HARNESS-PROFILES.md#<harness>"
+  executor: grok-build | claude-code | codex | cursor | pi | human | none
+  executor_profile: "HARNESS-PROFILES.md#<executor>"
   model: "<vendor.model>"
-  model_class: frontier | balanced | economy | n/a
+  capability_tier: frontier | balanced | economy | n/a
+  vendor: xai | anthropic | openai | other | n/a
+  model_family: "<family, not a quality claim>"
+  execution_context_id: fresh | inherited | n/a
   role: implementer | verifier | auditor | parent
   compute_profile:
     effort: low | medium | high | max | n/a
     latency_class: fast | default | slow | n/a
     token_budget: "<N or n/a>"
-  skills: ["<harness-local skill name, in load order>"]
+  skills: ["<executor-local skill name, in load order>"]
   hooks: ["<hook name or none>"]
   memory: shared-graph | none
   tui_local_memory: forbidden
   catalog_ids: ["<RES-... from FACTORY.md downselect>"]
+  required_capabilities:
+    - repository.read-write
+    - preview.live
+    - browser.desktop
+    - browser.mobile
+    - production-build-smoke
   context: ticket+linked-contracts+addenda+graph-retrieval
   context_budget: green | yellow | red
-  verifier_harness: human | claude-code | codex | grok-build | cursor | pi
-  verifier_model: "<different class than model; different vendor when policy requires>"
+  verifier_executor: human | claude-code | codex | grok-build | cursor | pi
+  verifier_model: "<pin; independence is execution_context_id + policy, not a weaker tier>"
   verifiers:
-    - harness: human | claude-code | codex | grok-build | cursor | pi
+    - executor: human | claude-code | codex | grok-build | cursor | pi
       model: "<vendor.model>"
+      capability_tier: frontier | balanced | economy
+      execution_context_id: fresh
       role: verifier
   exact_prompt: |
     Implement approved issue <TEMP-ID> using only its stated scope and linked contracts.
-    Harness: <harness>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
+    Executor: <executor>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
     Load skills in this order before any edit: <skill-1>, <skill-2>.
     Query the shared knowledge graph for cited FR/contract/code facts. Do not paste the full PRD.
     Load addenda listed on this ticket only when cited or marked load: required. Do not ingest sibling tickets.
     Do not create TUI-local notes, TODO.md, PLAN.md, NOTES.md, recap files, or expand AGENTS.md/CLAUDE.md.
-    The ticket and its linked files are ground truth so any TUI can continue this issue.
+    Behavior authority is the PRD and approved decisions. This frozen ticket is the execution envelope and may narrow, never override, those sources.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.
     For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
@@ -98,15 +115,21 @@ execution:
   authorized_external_writes: ["none"]
   user_communication: chat-preview | local-tui | ide | ci-only
   evidence_actor: agent | ci | human
+
+closure:
+  actor: owner | authorized-automation
+  requires: [verifier-accepted, evidence-complete, replan-recorded]
 ```
 
 Before creating the Linear issue, convert the `linear` block into issue properties and relations. Preserve the `source`, `delivery`, and `execution` blocks in the issue description or a linked, versioned artifact so traceability survives synchronization. Apply labels explicitly to sub-issues when required.
 
-For a parent issue, retain the outcome, source coverage, child-ticket map, dependencies, acceptance rollup, and parent definition of done; mark implementation-only SDD/TDD fields `n/a — delivered by approved child issues`. Set `execution.harness: none` and `execution.role: parent`. A broad parent is a planning and coverage container, not an executable model task.
+For a parent issue, retain the outcome, source coverage, child-ticket map, dependencies, acceptance rollup, and parent definition of done; mark implementation-only SDD/TDD fields `n/a — delivered by approved child issues`. Set `execution.executor: none` and `execution.role: parent`. A broad parent is a planning and coverage container, not an executable model task.
 
-Generator, verifier, and auditor SHOULD be different model classes. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; every named verifier accepts or rejects. High-risk slices (physics, safety, money, irreversible migration) SHOULD list multiple frontier `verifiers`; all must accept.
+Capability tier (`frontier` / `balanced` / `economy`) is cost/quality, **not** independence. Verifier policy is risk-based: lite may skip an independent model; standard requires a **fresh** `execution_context_id`; strict requires a separate executor identity/context and preferably a different `model_family` or `vendor`, plus auditor. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; every named verifier accepts or rejects. High-risk slices SHOULD list multiple frontier `verifiers`; all must accept. `closure.actor` (owner or authorized-automation) is the only closer.
 
-The ticket (plus linked files **and listed addenda**) MUST contain the assignment. The shared knowledge graph MAY retrieve supporting facts so no TUI has to load the whole PRD or keep private notes. Graph retrieval is not a second backlog. TUI-local task lists are forbidden.
+The **frozen ticket** is the execution envelope (plus linked files **and listed addenda**). It may **narrow** the PRD; it must never override approved decisions, the PRD, or versioned contracts. The shared knowledge graph retrieves facts so no TUI has to load the whole PRD or keep private notes. Retrieval is not authority. TUI-local task lists are forbidden.
+
+**HARNESS vs executor.** The HARNESS *product* is the cockpit/control plane. `execution.executor` is the worker runtime assigned to this ticket (Grok Build, Claude Code, Codex, Cursor, Pi, human). Do not use those words interchangeably. `HARNESS-001…006` ids are factory/executor-enablement tickets; they are not the HARNESS product.
 
 **Context budget.** Keep the ticket body the assignment (outcome, write set, tests, prompt, DoD).
 
@@ -345,7 +368,7 @@ The absence of a declared dependency means the ticket can be scheduled independe
 - [ ] Rollout and rollback evidence meet the stated gate
 - [ ] The final diff stays within the allowed write set, contains no unrelated cleanup, and does not weaken protected tests or acceptance criteria
 - [ ] Verification evidence is linked; every not-run check has an owner, reason, and disposition
-- [ ] Execution followed the named harness, model, skills, and exact prompt; unauthorized external writes were not performed
+- [ ] Execution followed the named executor, model, skills, and exact prompt; unauthorized external writes were not performed
 - [ ] No TUI-local TODO/PLAN/NOTES/recap file or AGENTS.md/CLAUDE.md expansion was added; shared-graph writes (if any) indexed this ticket rather than replacing it
 - [ ] Residual risks and follow-ups are explicit; no unfinished work is represented as complete
 - [ ] §14 results-proven analysis is complete; **every named verifier** has accepted; the implementer did not self-close
@@ -369,11 +392,13 @@ Do not close the issue while a blocking decision, required check, migration proo
 
 Restate the YAML `execution` block in prose so a reviewer who only reads the Linear description still sees the assignment.
 
-- **Harness / profile**: `<id>` — `<why this harness can prove the outcome>`
+- **Executor / profile**: `<id>` — `<why this executor can prove the outcome>`
 - **Intensity**: `lite` | `standard` | `strict`
-- **Implementer model / class / role**: `<vendor.model>` / `<class>` / implementer
+- **Implementer model / capability_tier / role**: `<vendor.model>` / `<tier>` / implementer
+- **Independence**: `execution_context_id: fresh` for standard+; different family/vendor preferred on strict — **not** a weaker `capability_tier`
 - **Compute profile**: effort / latency / token budget, or `n/a` if this TUI has no knob
 - **Skills to load before first edit**: `<ordered list; stop if a named skill is missing>`
+- **Required capabilities**: `<resolved by FACTORY.md to this executor>`
 - **Hooks / memory**: hooks from downselect or none. Memory is `shared-graph` (query the TUI-neutral graph) or `none` with a reason. `tui_local_memory` is always `forbidden`
 - **Catalog ids used**: `<RES-... subset of FACTORY.md>`
 - **Context policy**: ticket + linked contracts + listed addenda + graph retrieval; load `on-demand` addenda only when cited; do not paste the full PRD; do not write TUI-local notes
@@ -381,10 +406,11 @@ Restate the YAML `execution` block in prose so a reviewer who only reads the Lin
 - **Stop conditions**: `<copied from YAML>`
 - **Authorized external writes**: `<none | github-pr | linear-comment | deploy | ...>`
 - **User communication**: `<chat-preview | local-tui | ide | ci-only>` — Grok Build MUST be `chat-preview`
-- **Verifier panel**: one or more `{harness, model}` entries, different class from the implementer, `role: verifier`, no implementation. Complex slices list multiple frontier models; **all** must accept
-- **Rejected harnesses**: `<which were considered and why they cannot prove this outcome>`
+- **Verifier panel**: one or more `{executor, model, execution_context_id}` entries. Complex slices list multiple frontier models; **all** must accept
+- **Closure**: `closure.actor` is the only closer
+- **Rejected executors**: `<which were considered and why they cannot prove this outcome>`
 
-Parent tickets set harness `none` and list the child implementation assignments.
+Parent tickets set executor `none` and list the child implementation assignments.
 
 ## 14. Results-proven analysis
 
