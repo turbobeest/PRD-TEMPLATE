@@ -194,6 +194,7 @@ Implement approved Linear issue <TEAM-123> using only its stated scope and linke
 Harness: <grok-build|claude-code|codex|cursor|human>. Model: <vendor.model>. Role: implementer.
 Load skills in this order before any edit: <skill-1>, <skill-2>.
 Query the shared knowledge graph for cited facts. Do not paste the full PRD.
+Load ticket addenda only when listed (`required` first; `on-demand` when cited).
 Do not create TUI-local TODO/PLAN/NOTES files or expand AGENTS.md/CLAUDE.md. The ticket is ground truth.
 Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
 Run the exact verification commands as the agent evidence actor.

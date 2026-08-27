@@ -13,7 +13,7 @@ Copy to the repository root. Keep `CLAUDE.md` in lockstep (same rules; no Claude
 ## Sources of truth (this order)
 
 1. The approved ticket in hand
-2. Files it links (contracts, schemas, `FACTORY.md`, named skills)
+2. Files it links, including listed addenda (`load: required` first; `on-demand` only when cited)
 3. Shared knowledge graph (retrieval only)
 4. Approved PRD — only the FR/NFR/AC/DEC IDs the ticket cites
 

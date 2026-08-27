@@ -43,6 +43,7 @@ REQUIRED_EXECUTION_KEYS = (
     "catalog_ids",
     "context",
     "tui_local_memory",
+    "context_budget",
     "exact_prompt",
     "stop_conditions",
     "authorized_external_writes",
@@ -65,6 +66,7 @@ KNOWN_HARNESSES = REQUIRED_HARNESS_PROFILES + ("none", "other")
 
 PROCESS_HEADINGS = (
     "## 0. First-class rule",
+    "### Context budget and addenda",
     "## 3. Orchestrator selection",
     "## 4. Three resource layers",
     "## 5. Harness-prep tickets",

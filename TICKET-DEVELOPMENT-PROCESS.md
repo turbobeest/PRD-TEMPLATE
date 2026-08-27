@@ -18,8 +18,9 @@ This is the interoperability rule. It applies to every TUI.
 
 | Layer | Job | Must not |
 |-------|-----|----------|
-| **Ticket + linked files** | Ground truth for the assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
-| **Shared knowledge graph** | TUI-neutral index over code, PRD, tickets, contracts — **minimize context** for every TUI | Become a second backlog or a Claude-only / Codex-only memory |
+| **Ticket + linked files + addenda** | Ground truth for the assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
+| **Ticket addenda** | Yellow-zone depth (physics, long schemas, eval sets) listed on the ticket, versioned in git, embedded on the tracker | A parallel plan or a dumping ground that should have been a split |
+| **Shared knowledge graph** | TUI-neutral index over code, PRD, tickets, contracts, **addenda** — **minimize context** for every TUI | Become a second backlog or a Claude-only / Codex-only memory |
 | **`AGENTS.md` / `CLAUDE.md`** | Short working agreement, kept in lockstep | Grow into a plan, TODO list, or TUI-specific diary |
 
 Forbidden during implementation: `TODO.md`, `TASKS.md`, `PLAN.md`, `NOTES.md`, recap dumps, expanding `AGENTS.md`/`CLAUDE.md`, or any other parallel task list a second TUI cannot see.
@@ -27,6 +28,18 @@ Forbidden during implementation: `TODO.md`, `TASKS.md`, `PLAN.md`, `NOTES.md`, r
 Required: query the downselected shared graph for cited facts instead of pasting the full PRD. If the graph is downselected but unreachable from the assigned TUI, that is a **harness-prep failure**, not permission to start a private notebook. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
 
 Complex slices (physics, safety, money, irreversible migration) name **multiple frontier verifiers** on the same ticket. All must accept. The ticket still holds the context; the extra models do not keep extra notes.
+
+### Context budget and addenda
+
+Keep the ticket body the assignment. When the body would cross into inefficient context (yellow), attach a markdown addendum instead of stuffing the ticket or opening a TUI notebook.
+
+| Budget | Do this |
+|--------|---------|
+| `green` | Ticket + required links only |
+| `yellow` | `source.addenda[]` with `load: on-demand` (or `required` if the implementer cannot start without it). Canonical file in git. Tracker embed = collapsed `<details>` or attachment |
+| `red` | Split into two tickets. An addendum is not a novel |
+
+Load order for an implementer: ticket body → `load: required` addenda → graph retrieval for cited IDs → `load: on-demand` addenda only when the ticket cites them. Never ingest sibling tickets or the full PRD.
 
 ```mermaid
 flowchart TD

@@ -31,7 +31,8 @@ The list of tickets may change. **The ticket currently being executed may not**,
 **The ticket is ground truth. The shared knowledge graph is shared retrieval. TUI-local notes are forbidden.**
 
 - Linear / Jira / GitHub / markdown issue **plus the files it links** hold the assignment, tests, prompt, and close. Any TUI can continue the same issue.
-- A TUI-neutral knowledge graph indexes code, PRD, tickets, and contracts so every TUI **minimizes context** instead of pasting the full PRD.
+- **Yellow-zone depth** (physics, long schemas, eval sets) goes in versioned **addenda** listed on the ticket, embedded as collapsed details/attachments on the tracker — not stuffed into the body, not a TUI notebook. Red zone: split the ticket.
+- A TUI-neutral knowledge graph indexes code, PRD, tickets, contracts, and addenda so every TUI **minimizes context** instead of pasting the full PRD.
 - `AGENTS.md` and `CLAUDE.md` stay short and in lockstep. They are not notebooks.
 - Do not create `TODO.md`, `PLAN.md`, `NOTES.md`, recap dumps, or TUI-only memory. If graph and ticket conflict, stop — ticket wins.
 - Hard slices may name **multiple frontier verifiers** on that same ticket. They inspect the ticket + diff + evidence, not a private chat.
@@ -103,7 +104,7 @@ If you want a weekend clone of a toy app, this is too much. If you want multiple
 | [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Repo overlay | Chat + preview user; agent-run QA |
 | [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration | Density target for one Grok Build implementation ticket |
 | [`examples/ticket-pack/`](examples/ticket-pack) | Calibration | Full mini-pack the semantic validator must pass |
-| [`examples/replan/TEMPLATE.md`](examples/replan/TEMPLATE.md) | Living backlog | What the orchestrator writes after each close |
+| [`examples/addenda/TEMPLATE.md`](examples/addenda/TEMPLATE.md) | Yellow-zone depth | Markdown addendum linked from a ticket, embedded on tracker sync |
 | [`scripts/validate_prd.py`](scripts/validate_prd.py) | Gate 1 | PRD structure (14 IDs, diagrams, FR blocks) |
 | [`scripts/validate_ticket.py`](scripts/validate_ticket.py) | Gate 2–4 | Ticket headings, execution YAML, process doc |
 | [`scripts/validate_ticket_pack.py`](scripts/validate_ticket_pack.py) | Gate 5 | Prep wave, catalog subset, disjoint waves, acyclic graph |

@@ -29,6 +29,7 @@ source:
   acceptance_scenarios: [AC-FR-001-01, AC-FR-001-02]
   decisions: [DEC-001]
   contracts: ["n/a — greenfield localStorage notes"]
+  addenda: []
 
 delivery:
   risk: low
@@ -61,7 +62,8 @@ execution:
   memory: none
   tui_local_memory: forbidden
   catalog_ids: ["RES-tui-grok-build", "RES-model-grok-45", "RES-skill-design-ui", "RES-compute-grok-sandbox", "RES-qa-browser-smoke"]
-  context: ticket+linked-contracts+graph-retrieval
+  context: ticket+linked-contracts+addenda+graph-retrieval
+  context_budget: green
   verifier_harness: human
   verifier_model: independent-class
   verifiers:

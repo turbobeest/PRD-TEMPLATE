@@ -41,6 +41,11 @@ source:
   acceptance_scenarios: [AC-FR-001-01]
   decisions: [DEC-001]
   contracts: ["<path@version>"]
+  addenda:
+    - path: "work/ticket-pack/addenda/<temp_id>-<slug>.md"
+      title: "<short name>"
+      load: required | on-demand
+      reason: "yellow-zone depth — keep the ticket body the assignment"
 
 delivery:
   risk: low | medium | high | critical
@@ -65,7 +70,8 @@ execution:
   memory: shared-graph | none
   tui_local_memory: forbidden
   catalog_ids: ["<RES-... from FACTORY.md downselect>"]
-  context: ticket+linked-contracts+graph-retrieval
+  context: ticket+linked-contracts+addenda+graph-retrieval
+  context_budget: green | yellow | red
   verifier_harness: human | claude-code | codex | grok-build | cursor | pi
   verifier_model: "<different class than model; different vendor when policy requires>"
   verifiers:
@@ -77,6 +83,7 @@ execution:
     Harness: <harness>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
     Load skills in this order before any edit: <skill-1>, <skill-2>.
     Query the shared knowledge graph for cited FR/contract/code facts. Do not paste the full PRD.
+    Load addenda listed on this ticket only when cited or marked load: required. Do not ingest sibling tickets.
     Do not create TUI-local notes, TODO.md, PLAN.md, NOTES.md, recap files, or expand AGENTS.md/CLAUDE.md.
     The ticket and its linked files are ground truth so any TUI can continue this issue.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
@@ -99,7 +106,17 @@ For a parent issue, retain the outcome, source coverage, child-ticket map, depen
 
 Generator, verifier, and auditor SHOULD be different model classes. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; every named verifier accepts or rejects. High-risk slices (physics, safety, money, irreversible migration) SHOULD list multiple frontier `verifiers`; all must accept.
 
-The ticket (plus linked files) MUST contain the assignment. The shared knowledge graph MAY retrieve supporting facts so no TUI has to load the whole PRD or keep private notes. Graph retrieval is not a second backlog. TUI-local task lists are forbidden.
+The ticket (plus linked files **and listed addenda**) MUST contain the assignment. The shared knowledge graph MAY retrieve supporting facts so no TUI has to load the whole PRD or keep private notes. Graph retrieval is not a second backlog. TUI-local task lists are forbidden.
+
+**Context budget.** Keep the ticket body the assignment (outcome, write set, tests, prompt, DoD).
+
+| Budget | Meaning | Action |
+|--------|---------|--------|
+| `green` | Body + required links fit comfortably | No addendum needed |
+| `yellow` | Deep material would bloat the body | Move it to `source.addenda` (`load: on-demand` unless the implementer cannot start without it) |
+| `red` | Even with addenda this is more than one outcome | **Split the ticket** — do not attach a novel |
+
+Addenda are versioned markdown in the pack (and attached/embedded on Linear/Jira/GitHub). They are not TUI-local notes. On tracker sync, embed each addendum as a collapsed `<details>` block **or** a file attachment, and keep the canonical file in git so the graph can index it.
 
 ## 1. Focused outcome
 
@@ -121,8 +138,10 @@ Include only the PRD facts necessary to execute this slice.
 - **Business / system value**: `<why this outcome matters>`
 - **Relevant source excerpts**: `<short paraphrase plus stable FR/NFR/AC/DEC references>`
 - **Linked contracts / visuals**: `<versioned paths or URLs>`
+- **Addenda**: `<path + load required|on-demand, or none>` — yellow-zone depth only
+- **Context budget**: `green` | `yellow` | `red`
 
-Do not paste the entire PRD. If required context cannot be stated locally and linked precisely, split or respecify the ticket.
+Do not paste the entire PRD. If the body is turning into a paper, move the deep dive to an addendum (`examples/addenda/TEMPLATE.md`) and keep this section the assignment. If it is more than one outcome, split the ticket (`red`). Addenda are git files listed here; on Linear/Jira embed them as collapsed details or attachments. They are not TUI-local notes.
 
 ## 3. Verified current-state evidence
 
@@ -357,7 +376,7 @@ Restate the YAML `execution` block in prose so a reviewer who only reads the Lin
 - **Skills to load before first edit**: `<ordered list; stop if a named skill is missing>`
 - **Hooks / memory**: hooks from downselect or none. Memory is `shared-graph` (query the TUI-neutral graph) or `none` with a reason. `tui_local_memory` is always `forbidden`
 - **Catalog ids used**: `<RES-... subset of FACTORY.md>`
-- **Context policy**: ticket + linked contracts + graph retrieval; do not load the full PRD; do not write TUI-local notes
+- **Context policy**: ticket + linked contracts + listed addenda + graph retrieval; load `on-demand` addenda only when cited; do not paste the full PRD; do not write TUI-local notes
 - **Exact prompt**: the literal `execution.exact_prompt` text; do not paraphrase at runtime
 - **Stop conditions**: `<copied from YAML>`
 - **Authorized external writes**: `<none | github-pr | linear-comment | deploy | ...>`
