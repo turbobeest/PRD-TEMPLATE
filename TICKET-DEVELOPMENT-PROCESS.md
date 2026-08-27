@@ -10,6 +10,24 @@ This is the factory process that sits **next to** the PRD, not inside it.
 
 The list of tickets is allowed to be non-deterministic over time. A ticket that is in progress is not.
 
+---
+
+## 0. First-class rule — ticket is ground truth; graph is shared retrieval
+
+This is the interoperability rule. It applies to every TUI.
+
+| Layer | Job | Must not |
+|-------|-----|----------|
+| **Ticket + linked files** | Ground truth for the assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
+| **Shared knowledge graph** | TUI-neutral index over code, PRD, tickets, contracts — **minimize context** for every TUI | Become a second backlog or a Claude-only / Codex-only memory |
+| **`AGENTS.md` / `CLAUDE.md`** | Short working agreement, kept in lockstep | Grow into a plan, TODO list, or TUI-specific diary |
+
+Forbidden during implementation: `TODO.md`, `TASKS.md`, `PLAN.md`, `NOTES.md`, recap dumps, expanding `AGENTS.md`/`CLAUDE.md`, or any other parallel task list a second TUI cannot see.
+
+Required: query the downselected shared graph for cited facts instead of pasting the full PRD. If the graph is downselected but unreachable from the assigned TUI, that is a **harness-prep failure**, not permission to start a private notebook. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
+
+Complex slices (physics, safety, money, irreversible migration) name **multiple frontier verifiers** on the same ticket. All must accept. The ticket still holds the context; the extra models do not keep extra notes.
+
 ```mermaid
 flowchart TD
   prd[Approved PRD] --> orch[User selects orchestrator]
@@ -44,7 +62,8 @@ It answers questions the PRD must not answer:
 | What resources *could* we use? | `RESOURCE-CATALOG.md` |
 | What is this codebase owner allowing *this* program to use? | `FACTORY.md` downselect |
 | Is the factory actually ready? | Harness-prep tickets |
-| How does *this* outcome get built and proven? | One development ticket |
+| How does *this* outcome get built and proven? | One development ticket + linked files |
+| How do TUIs share facts without stuffing prompts? | Shared knowledge graph (retrieval) |
 | Is yesterday's backlog still true? | Replan protocol in §7 |
 
 ---
@@ -153,7 +172,7 @@ Default set. Delete any that are truly n/a; do not invent extra ones.
 |---------|---------|----------|
 | HARNESS-001 | Orchestrator chosen and recorded in `FACTORY.md` | YAML filled; rejected alternatives listed |
 | HARNESS-002 | Catalog refreshed; downselect approved by owner | Catalog dates current; blocked list explicit |
-| HARNESS-003 | Approved skills/hooks load in the assigned TUIs | Each named skill opened; missing skill = fail |
+| HARNESS-003 | Approved skills/hooks load; **shared graph reachable** from each downselected TUI | Each named skill opened; graph query succeeds or `none` is justified; missing = fail |
 | HARNESS-004 | Compute + network proven for the downselect | Command that ran where it will run |
 | HARNESS-005 | Issue tracker project/board exists or markdown pack path agreed | Tracker id or `work/ticket-pack/` |
 | HARNESS-006 | Calibration ticket executed end-to-end | One vertical slice (see `examples/TKT-EXAMPLE.md`) through implementer + verifier |
@@ -193,7 +212,7 @@ Each development ticket is strategically prescribed from the downselect. Fields 
 | Effort / latency / token budget | if the TUI has the knob | Codex/Claude effort; Grok Build often `n/a` |
 | Skills, in load order | if the surface has a skill | Stop if missing |
 | Hooks | only if that TUI has them | Do not assign a Claude Stop hook to Codex |
-| Memory | only if the ticket needs it | Most slices should not depend on a warm graph |
+| Memory | yes, default shared-graph | TUI-neutral knowledge graph. `none` only with a reason (air-gap, unreachable). **Not** a TUI-local notebook |
 | Exact prompt | yes | Literal; do not paraphrase at runtime |
 | Tests + exact commands + evidence actor | yes for standard/strict | lite: at least one command |
 | Parallel vs sequential placement | yes | Write-set disjointness, not vibes |

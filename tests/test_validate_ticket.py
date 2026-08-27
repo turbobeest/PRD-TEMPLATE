@@ -16,6 +16,8 @@ EXAMPLE = ROOT / "examples" / "TKT-EXAMPLE.md"
 PROFILES = ROOT / "HARNESS-PROFILES.md"
 PROCESS = ROOT / "TICKET-DEVELOPMENT-PROCESS.md"
 FACTORY = ROOT / "FACTORY.example.md"
+AGENTS = ROOT / "AGENTS.example.md"
+CLAUDE = ROOT / "CLAUDE.example.md"
 
 
 def load_validator():
@@ -48,6 +50,16 @@ class ValidateTicketTests(unittest.TestCase):
         factory = validator.validate_factory_record(FACTORY)
         self.assertTrue(process.valid, process.errors)
         self.assertTrue(factory.valid, factory.errors)
+
+    def test_short_overlays_pass(self):
+        agents = validator.validate_overlay(
+            AGENTS, tokens=validator.AGENTS_TOKENS, max_lines=validator.MAX_AGENTS_LINES, kind="agents"
+        )
+        claude = validator.validate_overlay(
+            CLAUDE, tokens=validator.CLAUDE_TOKENS, max_lines=validator.MAX_CLAUDE_LINES, kind="claude"
+        )
+        self.assertTrue(agents.valid, agents.errors)
+        self.assertTrue(claude.valid, claude.errors)
 
     def test_missing_execution_block_fails(self):
         text = TICKET_TEMPLATE.read_text(encoding="utf-8").replace("execution:", "runtime:", 1)
@@ -94,6 +106,10 @@ class ValidateTicketTests(unittest.TestCase):
                 str(PROCESS),
                 "--factory",
                 str(FACTORY),
+                "--agents",
+                str(AGENTS),
+                "--claude",
+                str(CLAUDE),
             ],
             cwd=ROOT,
             check=False,

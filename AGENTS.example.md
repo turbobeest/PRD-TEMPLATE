@@ -1,65 +1,45 @@
-# Repository guidance for coding agents
+# AGENTS.md
 
-Copy this file to `AGENTS.md` at the target repository root and replace every placeholder. Keep it short: the approved PRD is the specification corpus, while approved Linear tickets carry the focused SDD/TDD delivery contract.
+Keep this file **short**. It is a working agreement, not a notebook, not a backlog, not a plan.
 
-## Sources of truth
+Copy to the repository root. Keep `CLAUDE.md` in lockstep (same rules; no Claude-only extra). Replace placeholders.
 
-- Approved product requirements: `<path to approved PRD>`
-- Approved Linear ticket artifacts: `<directory, Linear project, or integration>`
-- Linear ticket authoring standard: `<path to LINEAR-TICKET-TEMPLATE.md>`
-- Public API, event, data, and design contracts: `<paths>`
-- Architecture decisions: `<path>`
-- Harness profiles: `HARNESS-PROFILES.md`
+## First-class rule
 
-The PRD governs product behavior and out-of-scope boundaries. An approved Linear issue narrows that specification to one delivery outcome but must not silently override it. The issue's `execution` block names the harness, model, skills, exact prompt, and verifier; do not substitute a different runtime or dump the full PRD into the prompt. When implementing a ticket, do not expand scope to other PRD requirements. If authoritative sources conflict, stop and report the exact conflict to `<decision owner>`.
+1. **The ticket is ground truth.** The Linear / Jira / GitHub / markdown issue **and the files it links** hold the assignment, tests, and definition of done. Any TUI must continue the same issue with no private notes.
+2. **The shared knowledge graph is how every TUI minimizes context.** Query it for code facts, prior tickets, and the PRD excerpts the ticket cites. Do not paste the full PRD. Do not keep a TUI-only memory, `TODO.md`, `PLAN.md`, `NOTES.md`, recap file, or session dump. The graph is shared and TUI-neutral. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
+3. **Do not invent a parallel task list.** The orchestrator updates the tracker. The implementer runs one ticket. Multi-model inspection is a named `verifiers` panel on that ticket, not a side chat.
 
-## Repository map
+## Sources of truth (this order)
 
-- Application / packages: `<paths and purpose>`
-- Tests / evals: `<paths>`
-- Contracts / migrations: `<paths>`
-- Generated files: `<paths and generator commands>`
-- Protected paths: `<paths or none>`
+1. The approved ticket in hand
+2. Files it links (contracts, schemas, `FACTORY.md`, named skills)
+3. Shared knowledge graph (retrieval only)
+4. Approved PRD — only the FR/NFR/AC/DEC IDs the ticket cites
+
+Approved product requirements: `<path>`
+Ticket pack / tracker: `<path or project>`
+Shared graph: `<system from FACTORY.md downselect, or n/a — reason>`
+Harness profiles: `HARNESS-PROFILES.md`
 
 ## Working agreement
 
-- For requests to review, explain, diagnose, or plan, inspect the relevant materials and report the result. Do not implement unless the request also asks for a change.
-- For requests to build, change, or fix, make in-scope local edits and run relevant non-destructive verification without asking first.
-- Require confirmation for external writes, deployments, destructive or irreversible actions, production data or infrastructure changes, new recurring cost, public-contract breaks, or material scope expansion.
-- Preserve existing behavior unless the approved requirement explicitly changes it. Verify brownfield facts against code, tests, fixtures, traces, or screenshots before relying on them.
-- Prefer the smallest reversible change that satisfies the requirement. Keep unrelated cleanup and dependency upgrades out of the diff.
-- Follow the ticket's SDD constraints and TDD red → green → refactor contract. Tests are part of the implementation ticket, not deferred follow-up work.
-- Load the ticket's named skills before the first edit. Stop if a named skill is missing.
-- Never represent an unavailable or skipped check as passed. Report the command, status, and reason.
-- For UI-visible outcomes, attach desktop and mobile render proof plus a clean console. HTTP 200 is not done.
-- Do not close the issue. Fill the completion report and results-proven analysis for the named verifier.
-- Grok Build users are chat + preview only. If the assigned harness is `grok-build`, use `AGENTS.grok-build.example.md` and never ask that user to run commands.
+- Inspect/plan requests: report. Do not implement unless asked.
+- Build/fix requests: in-scope edits + non-destructive verification without asking.
+- Confirm before external writes, deploys, destruction, production data, new cost, public-contract breaks, or scope expansion.
+- Load named skills before the first edit. Query the shared graph instead of stuffing context. Stop if a named skill or the downselected graph is unreachable.
+- Follow the ticket SDD + TDD RED → GREEN → REFACTOR. Do not weaken tests.
+- Never mark a skipped check `passed`. Do not close the issue. Fill §14 for the named verifier panel.
+- Do not expand `AGENTS.md` / `CLAUDE.md` during a ticket. Do not write TUI-local notes into the repo.
+- Grok Build users are chat + preview only. See `AGENTS.grok-build.example.md`. Never ask that user to run commands.
 
 ## Setup and verification
 
-Run commands from `<repository root>`.
+Run from `<repository root>`. Tickets may add stricter checks; they may not weaken these.
 
-| Purpose | Command | Expected result |
-|---------|---------|-----------------|
-| Install / bootstrap | `<command>` | `<result>` |
-| Format / lint | `<command>` | Exit 0 |
-| Type check | `<command>` | Exit 0 |
-| Unit tests | `<command>` | All relevant tests pass |
-| Acceptance / eval | `<command>` | PRD thresholds pass |
+| Purpose | Command | Expected |
+|---------|---------|----------|
+| Bootstrap | `<command>` | `<result>` |
+| Lint / types | `<command>` | Exit 0 |
+| Unit tests | `<command>` | Pass |
 | Build | `<command>` | Reproducible artifact |
-
-Approved Linear tickets may add stricter checks. They may not weaken these checks without an approved decision.
-
-## Implementation and review
-
-- Map every code change and test to the Linear issue ID and its stable FR/NFR/acceptance/decision IDs.
-- Add or update tests when behavior changes; cover the named failure and degraded states, not only the happy path.
-- Treat authentication, authorization, secrets, personal data, migrations, compatibility, observability, performance, and cost budgets as acceptance concerns.
-- Review the final diff for regressions, unrelated edits, weakened tests, generated artifacts, and missing documentation.
-- In the final report, include the delivered outcome, changed files/contracts, verification evidence, checks not run, rollout/rollback notes, and residual risks.
-
-## Code Review Rules
-
-- Flag any change that weakens an approved acceptance criterion, protected scenario, authorization boundary, compatibility promise, or required verification gate without a linked decision ID.
-- Flag new dependencies, external calls, data flows, or persistent fields that are absent from the PRD integration/data surfaces.
-- Flag success claims that lack the RED/GREEN/regression evidence required by the ticket's traceability and verification tables.

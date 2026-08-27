@@ -26,6 +26,16 @@ The PRD is the product. The factory is a user choice. A ticket is one frozen, pr
 
 The list of tickets may change. **The ticket currently being executed may not**, except by cancel-and-replace.
 
+### First-class rule
+
+**The ticket is ground truth. The shared knowledge graph is shared retrieval. TUI-local notes are forbidden.**
+
+- Linear / Jira / GitHub / markdown issue **plus the files it links** hold the assignment, tests, prompt, and close. Any TUI can continue the same issue.
+- A TUI-neutral knowledge graph indexes code, PRD, tickets, and contracts so every TUI **minimizes context** instead of pasting the full PRD.
+- `AGENTS.md` and `CLAUDE.md` stay short and in lockstep. They are not notebooks.
+- Do not create `TODO.md`, `PLAN.md`, `NOTES.md`, recap dumps, or TUI-only memory. If graph and ticket conflict, stop — ticket wins.
+- Hard slices may name **multiple frontier verifiers** on that same ticket. They inspect the ticket + diff + evidence, not a private chat.
+
 ```text
 Approved PRD
     │
@@ -88,7 +98,8 @@ If you want a weekend clone of a toy app, this is too much. If you want multiple
 | [`HARNESS-PROFILES.md`](HARNESS-PROFILES.md) | TUI runtime | What Grok Build / Claude / Codex / Cursor / Pi / human can *prove* |
 | [`HARNESS-PREP-TICKET-TEMPLATE.md`](HARNESS-PREP-TICKET-TEMPLATE.md) | Prep tickets | Factory-enabling work that blocks product tickets |
 | [`LINEAR-TICKET-TEMPLATE.md`](LINEAR-TICKET-TEMPLATE.md) | Dev tickets | SDD + TDD + execution assignment + results-proven close |
-| [`AGENTS.example.md`](AGENTS.example.md) | Repo overlay | Short working agreement for any coding agent |
+| [`AGENTS.example.md`](AGENTS.example.md) | Repo overlay | Short: tickets are ground truth; graph is shared retrieval |
+| [`CLAUDE.example.md`](CLAUDE.example.md) | Repo overlay | Lockstep with AGENTS.md; no Claude-only notes |
 | [`AGENTS.grok-build.example.md`](AGENTS.grok-build.example.md) | Repo overlay | Chat + preview user; agent-run QA |
 | [`examples/TKT-EXAMPLE.md`](examples/TKT-EXAMPLE.md) | Calibration | Density target for one Grok Build implementation ticket |
 | [`examples/ticket-pack/`](examples/ticket-pack) | Calibration | Full mini-pack the semantic validator must pass |
@@ -303,7 +314,9 @@ python scripts/validate_prd.py --strict docs/prd/approved.md
 python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md \
   --profiles HARNESS-PROFILES.md \
   --process TICKET-DEVELOPMENT-PROCESS.md \
-  --factory FACTORY.example.md
+  --factory FACTORY.example.md \
+  --agents AGENTS.example.md \
+  --claude CLAUDE.example.md
 
 # Semantic pack gates (prep wave, catalog subset, disjoint waves, cycles)
 python scripts/validate_ticket_pack.py examples/ticket-pack \
@@ -358,7 +371,9 @@ Do not implement code. Do not write to Linear/Jira/GitHub.
 
 ```text
 Implement <ID> using only its stated scope, linked contracts, and exact_prompt.
-Load named skills first. Follow SDD and TDD RED → GREEN → REFACTOR.
+Load named skills first. Query the shared knowledge graph; do not paste the PRD.
+Do not write TUI-local TODO/PLAN/NOTES or expand AGENTS.md/CLAUDE.md.
+Follow SDD and TDD RED → GREEN → REFACTOR.
 You are the evidence actor. Do not expand from the PRD. Do not close the issue.
 ```
 
@@ -390,6 +405,8 @@ Write examples/replan/TEMPLATE.md. Ask the owner before scope/cost/security/trac
 - Asking a Grok Build user to run terminal commands
 - Silent extra files outside the write set
 - Replanning by editing the ticket someone is executing
+- TUI-local TODO/PLAN/NOTES/recap files, or growing `AGENTS.md`/`CLAUDE.md` into a second backlog
+- Treating Claude-only or Codex-only memory as the shared knowledge graph
 
 ---
 

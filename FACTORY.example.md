@@ -65,6 +65,6 @@ prep:
 
 ## Notes for this example
 
-This example downselect is what a **Grok Build–orchestrated, preview-only** program looks like: one TUI, one model class, GitHub as the write channel, no Linear API, no hooks, no memory graph, no paid third parties. A local Claude/Codex factory would approve more TUIs, skills, and hooks, and would usually keep Grok Build only for preview-provable slices.
+This example downselect is what a **Grok Build–orchestrated, preview-only** program looks like: one TUI, one model class, GitHub as the write channel, no Linear API, no hooks, no paid third parties. `RES-memory-none` is recorded because this sandbox may not reach an owner graph — that is an exception, not the default. A local Claude/Codex/Cursor factory SHOULD downselect `RES-memory-repo-graph` so every TUI queries the same TUI-neutral index instead of keeping private notes.
 
-Change the downselect when the owner changes permission. Do not let an implementer "just use" a catalog entry that is not listed here.
+Change the downselect when the owner changes permission. Do not let an implementer "just use" a catalog entry that is not listed here. Do not let a TUI substitute private memory for the shared graph.

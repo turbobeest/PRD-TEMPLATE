@@ -62,21 +62,29 @@ execution:
     token_budget: "<N or n/a>"
   skills: ["<harness-local skill name, in load order>"]
   hooks: ["<hook name or none>"]
-  memory: none | "<system from downselect>"
+  memory: shared-graph | none
+  tui_local_memory: forbidden
   catalog_ids: ["<RES-... from FACTORY.md downselect>"]
-  context: ticket+linked-contracts
+  context: ticket+linked-contracts+graph-retrieval
   verifier_harness: human | claude-code | codex | grok-build | cursor | pi
   verifier_model: "<different class than model; different vendor when policy requires>"
+  verifiers:
+    - harness: human | claude-code | codex | grok-build | cursor | pi
+      model: "<vendor.model>"
+      role: verifier
   exact_prompt: |
     Implement approved issue <TEMP-ID> using only its stated scope and linked contracts.
     Harness: <harness>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
     Load skills in this order before any edit: <skill-1>, <skill-2>.
+    Query the shared knowledge graph for cited FR/contract/code facts. Do not paste the full PRD.
+    Do not create TUI-local notes, TODO.md, PLAN.md, NOTES.md, recap files, or expand AGENTS.md/CLAUDE.md.
+    The ticket and its linked files are ground truth so any TUI can continue this issue.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.
     For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
     Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
     Authorized external writes: none.
-    Stop and report if a blocking decision, missing skill, resource not in the factory downselect, conflicting source, or failed invariant appears.
+    Stop and report if a blocking decision, missing skill, unreachable shared graph (when required), resource not in the factory downselect, conflicting source, or failed invariant appears.
     Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
   stop_conditions:
     - "<condition that must halt implementation rather than invent a decision>"
@@ -89,7 +97,9 @@ Before creating the Linear issue, convert the `linear` block into issue properti
 
 For a parent issue, retain the outcome, source coverage, child-ticket map, dependencies, acceptance rollup, and parent definition of done; mark implementation-only SDD/TDD fields `n/a — delivered by approved child issues`. Set `execution.harness: none` and `execution.role: parent`. A broad parent is a planning and coverage container, not an executable model task.
 
-Generator, verifier, and auditor SHOULD be different model classes. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; a named verifier accepts or rejects.
+Generator, verifier, and auditor SHOULD be different model classes. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; every named verifier accepts or rejects. High-risk slices (physics, safety, money, irreversible migration) SHOULD list multiple frontier `verifiers`; all must accept.
+
+The ticket (plus linked files) MUST contain the assignment. The shared knowledge graph MAY retrieve supporting facts so no TUI has to load the whole PRD or keep private notes. Graph retrieval is not a second backlog. TUI-local task lists are forbidden.
 
 ## 1. Focused outcome
 
@@ -317,8 +327,9 @@ The absence of a declared dependency means the ticket can be scheduled independe
 - [ ] The final diff stays within the allowed write set, contains no unrelated cleanup, and does not weaken protected tests or acceptance criteria
 - [ ] Verification evidence is linked; every not-run check has an owner, reason, and disposition
 - [ ] Execution followed the named harness, model, skills, and exact prompt; unauthorized external writes were not performed
+- [ ] No TUI-local TODO/PLAN/NOTES/recap file or AGENTS.md/CLAUDE.md expansion was added; shared-graph writes (if any) indexed this ticket rather than replacing it
 - [ ] Residual risks and follow-ups are explicit; no unfinished work is represented as complete
-- [ ] §14 results-proven analysis is complete; the named verifier has accepted; the implementer did not self-close
+- [ ] §14 results-proven analysis is complete; **every named verifier** has accepted; the implementer did not self-close
 
 ## 12. Required completion report
 
@@ -344,14 +355,14 @@ Restate the YAML `execution` block in prose so a reviewer who only reads the Lin
 - **Implementer model / class / role**: `<vendor.model>` / `<class>` / implementer
 - **Compute profile**: effort / latency / token budget, or `n/a` if this TUI has no knob
 - **Skills to load before first edit**: `<ordered list; stop if a named skill is missing>`
-- **Hooks / memory**: `<from downselect, or none>`
+- **Hooks / memory**: hooks from downselect or none. Memory is `shared-graph` (query the TUI-neutral graph) or `none` with a reason. `tui_local_memory` is always `forbidden`
 - **Catalog ids used**: `<RES-... subset of FACTORY.md>`
-- **Context policy**: ticket + linked contracts only; do not load the full PRD to broaden scope
+- **Context policy**: ticket + linked contracts + graph retrieval; do not load the full PRD; do not write TUI-local notes
 - **Exact prompt**: the literal `execution.exact_prompt` text; do not paraphrase at runtime
 - **Stop conditions**: `<copied from YAML>`
 - **Authorized external writes**: `<none | github-pr | linear-comment | deploy | ...>`
 - **User communication**: `<chat-preview | local-tui | ide | ci-only>` — Grok Build MUST be `chat-preview`
-- **Verifier**: `<harness + model>`, different class from the implementer, `role: verifier`, no implementation
+- **Verifier panel**: one or more `{harness, model}` entries, different class from the implementer, `role: verifier`, no implementation. Complex slices list multiple frontier models; **all** must accept
 - **Rejected harnesses**: `<which were considered and why they cannot prove this outcome>`
 
 Parent tickets set harness `none` and list the child implementation assignments.

@@ -59,14 +59,21 @@ execution:
   skills: ["design-ui"]
   hooks: ["none"]
   memory: none
+  tui_local_memory: forbidden
   catalog_ids: ["RES-tui-grok-build", "RES-model-grok-45", "RES-skill-design-ui", "RES-compute-grok-sandbox", "RES-qa-browser-smoke"]
-  context: ticket+linked-contracts
+  context: ticket+linked-contracts+graph-retrieval
   verifier_harness: human
   verifier_model: independent-class
+  verifiers:
+    - harness: human
+      model: independent-class
+      role: verifier
   exact_prompt: |
     Implement approved Linear issue TKT-FR001-01 using only its stated scope and linked contracts.
     Harness: grok-build. Model: xai.grok-4.5. Role: implementer. Intensity: standard.
     Load skills in this order before any edit: design-ui.
+    Query the shared knowledge graph if downselected and reachable; otherwise use this ticket and linked files only.
+    Do not create TUI-local notes, TODO.md, PLAN.md, or expand AGENTS.md/CLAUDE.md.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.
     Capture desktop and mobile render proof and inspect both screenshots.

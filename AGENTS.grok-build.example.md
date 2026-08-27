@@ -1,53 +1,31 @@
-# Grok Build overlay for coding agents
+# Grok Build overlay
 
-Copy this file next to `AGENTS.md` in a product repository that Grok Build will implement from approved Linear issues. Keep it short. The approved PRD remains the product corpus; the Linear ticket is the execution contract.
+Keep this file **short**. It binds `AGENTS.md` to the Grok Build sandbox. It is not a second backlog.
 
-This overlay does not replace `AGENTS.md`. It binds that working agreement to the Grok Build sandbox: chat + live preview user, agent-run QA, named skills, no unauthorized external writes.
+## First-class rule
 
-## Sources of truth
+Tickets + linked files are ground truth. The shared knowledge graph (if downselected and reachable from this sandbox) is how context is minimized. Do not write TUI-local `TODO.md`, `PLAN.md`, notes, or expand `AGENTS.md` / `CLAUDE.md`. If the graph is in the factory downselect but unreachable here, stop — that is a harness-prep failure, not permission to start a private notebook.
 
-- Approved product requirements: `<path to approved PRD>`
-- Approved Linear ticket: one implementation issue + linked contracts
-- Ticket authoring standard: `LINEAR-TICKET-TEMPLATE.md`
-- Harness contract: `HARNESS-PROFILES.md#grok-build`
-- Public contracts / ADRs: `<paths>`
+## Sandbox
 
-Do not load the full PRD to broaden a ticket. If sources conflict, stop and report the conflict to `<decision owner>`.
+- User: chat + live preview only. Never ask them to run commands, open localhost, or paste logs.
+- Preview: `0.0.0.0:8080`. `startup.sh` in sync. `npm run dev`, not Vite directly.
+- Auth/DB off unless the ticket SHALL requires them. No `.env`. No `public/__grok/**` or `server/**` edits.
+- `authorized_external_writes` defaults to none.
 
-## Sandbox working agreement
+## Skills and graph
 
-- The product user can only chat and watch the live preview. Never ask them to run commands, open localhost, paste logs, or QA a blank screen.
-- Bind the preview on `0.0.0.0:8080`. Keep `startup.sh` in sync. Start the app with `npm run dev`, never Vite directly.
-- Auth and database are OFF unless the ticket's SHALL source IDs explicitly require accounts, per-user data, or durable shared state.
-- Do not create `.env` files. Do not edit `public/__grok/**` or `server/**`. Do not strip platform branding.
-- `authorized_external_writes` defaults to none. Do not open GitHub PRs, mutate Linear, or deploy unless the ticket lists that write.
+Open named skills **before the first edit**. Query the shared graph for cited FR/contract paths instead of loading the full PRD. Stop if a named skill or required graph is missing. No invented `imagine_*` tools.
 
-## Skills
+## Proof this TUI must run
 
-Open named skills **before the first edit**. Common routing:
+Agent is the evidence actor. HTTP 200 is not done. `not run` ≠ `passed`.
 
-- DOM / overlay UI → `design-ui`
-- Game / canvas / 3D → `building-games` (plus `design-ui` for chrome)
-- WASD / vehicle / flight → `controls` first
-- Accounts → `auth`; durable Postgres → `neon`
-- xAI API calls → `xai-api` (owner quota; user-initiated; never mock)
-- Share cards → `og` as a subagent, not on the critical path
-
-If a named skill is missing, stop. If image-generation tools are not listed, ship CSS/SVG/canvas/WebGL art; do not invent `imagine_*` calls.
-
-## Verification this harness must run
-
-The agent is the evidence actor. A check that cannot run is `not run`, never `passed`. HTTP 200 is not done.
-
-1. TDD RED for the intended reason, then focused GREEN
+1. TDD RED then focused GREEN
 2. `npm run typecheck` and `npm run build`
-3. Desktop + mobile browser smoke; visually inspect both screenshots
-4. Interactive flow for named Gherkin steps
-5. Production-build smoke against the dev baseline
-6. Diff ⊆ allowed write set
+3. Desktop + mobile smoke; inspect both screenshots
+4. Named Gherkin interaction
+5. Production-build smoke vs dev
+6. Diff ⊆ write set
 
-Do not close the Linear issue. Return the completion report and §14 results-proven analysis for the named verifier.
-
-## User-visible language
-
-Describe the product and what to try in the preview. Keep ports, paths, container names, and tool names out of the user-facing summary unless they asked.
+Do not close the issue. Return §14 for the named verifier panel.

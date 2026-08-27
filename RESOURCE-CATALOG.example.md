@@ -41,8 +41,8 @@ Copy to `RESOURCE-CATALOG.md` in the product or factory repository and keep rese
 | RES-skill-xai-api | skill | xai-api | grok-build skill pack | metered | grok-build | 2026-08-26 | available |
 | RES-hook-claudecode-stop | hook | Stop hook | Claude Code | included | claude-code | 2026-08-26 | available |
 | RES-hook-claudecode-pretool | hook | PreToolUse hook | Claude Code | included | claude-code | 2026-08-26 | available |
-| RES-memory-none | memory | No graph / no session memory | n/a | free | all | 2026-08-26 | available |
-| RES-memory-repo-graph | memory | Repo knowledge graph | owner-chosen | metered | claude-code, cursor | 2026-08-26 | available |
+| RES-memory-none | memory | No graph (exception: air-gap / unreachable) | n/a | free | all | 2026-08-26 | available |
+| RES-memory-repo-graph | memory | Shared repo knowledge graph (TUI-neutral) | owner-chosen | metered | all | 2026-08-26 | available |
 | RES-compute-grok-sandbox | compute | Grok Build Linux sandbox | xAI | included | grok-build | 2026-08-26 | available |
 | RES-compute-local | compute | Operator laptop | owner | local-hw | claude-code, codex, cursor, pi | 2026-08-26 | available |
 | RES-compute-ci | compute | GitHub Actions | GitHub | metered | all | 2026-08-26 | available |

@@ -42,6 +42,7 @@ REQUIRED_EXECUTION_KEYS = (
     "memory",
     "catalog_ids",
     "context",
+    "tui_local_memory",
     "exact_prompt",
     "stop_conditions",
     "authorized_external_writes",
@@ -63,6 +64,7 @@ REQUIRED_HARNESS_PROFILES = (
 KNOWN_HARNESSES = REQUIRED_HARNESS_PROFILES + ("none", "other")
 
 PROCESS_HEADINGS = (
+    "## 0. First-class rule",
     "## 3. Orchestrator selection",
     "## 4. Three resource layers",
     "## 5. Harness-prep tickets",
@@ -73,6 +75,22 @@ PROCESS_HEADINGS = (
     "## 9. Overkill test",
     "## 10. Semantic pack validator",
 )
+
+AGENTS_TOKENS = (
+    "ground truth",
+    "shared knowledge graph",
+    "TODO.md",
+    "CLAUDE.md",
+)
+
+CLAUDE_TOKENS = (
+    "ground truth",
+    "shared knowledge graph",
+    "AGENTS.md",
+)
+
+MAX_AGENTS_LINES = 80
+MAX_CLAUDE_LINES = 40
 
 FACTORY_TOKENS = (
     "orchestrator:",
@@ -238,6 +256,29 @@ def validate_factory_record(path: Path) -> ValidationResult:
     return ValidationResult(str(path), not errors, tuple(errors), ())
 
 
+def validate_overlay(path: Path, *, tokens: tuple[str, ...], max_lines: int, kind: str) -> ValidationResult:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        issue = Issue("read-error", str(exc))
+        return ValidationResult(str(path), False, (issue,), ())
+
+    errors: list[Issue] = []
+    line_count = len(text.splitlines())
+    if line_count > max_lines:
+        errors.append(
+            Issue(
+                f"{kind}-too-long",
+                f"{path.name} has {line_count} lines; keep overlays ≤ {max_lines} so they are not a second backlog.",
+            )
+        )
+    lower = text.lower()
+    for token in tokens:
+        if token.lower() not in lower:
+            errors.append(Issue(f"missing-{kind}-token", f"{path.name} is missing '{token}'."))
+    return ValidationResult(str(path), not errors, tuple(errors), ())
+
+
 def _print_human(result: ValidationResult) -> None:
     status = "PASS" if result.valid else "FAIL"
     print(f"{status}: {result.path}")
@@ -269,6 +310,18 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional FACTORY.example.md or FACTORY.md path",
     )
+    parser.add_argument(
+        "--agents",
+        type=Path,
+        default=None,
+        help="Optional AGENTS.example.md path (must stay short)",
+    )
+    parser.add_argument(
+        "--claude",
+        type=Path,
+        default=None,
+        help="Optional CLAUDE.example.md path (must stay short)",
+    )
     args = parser.parse_args(argv)
 
     results = [validate(path) for path in args.paths]
@@ -278,8 +331,16 @@ def main(argv: list[str] | None = None) -> int:
         results.append(validate_process_doc(args.process))
     if args.factory:
         results.append(validate_factory_record(args.factory))
+    if args.agents:
+        results.append(
+            validate_overlay(args.agents, tokens=AGENTS_TOKENS, max_lines=MAX_AGENTS_LINES, kind="agents")
+        )
+    if args.claude:
+        results.append(
+            validate_overlay(args.claude, tokens=CLAUDE_TOKENS, max_lines=MAX_CLAUDE_LINES, kind="claude")
+        )
     if not results:
-        parser.error("provide ticket paths and/or --profiles/--process/--factory")
+        parser.error("provide ticket paths and/or --profiles/--process/--factory/--agents/--claude")
 
     if args.json:
         print(json.dumps([asdict(result) for result in results], indent=2))

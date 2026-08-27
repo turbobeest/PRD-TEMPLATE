@@ -19,7 +19,7 @@ jobs:
       - name: Validate canonical PRD template
         run: python scripts/validate_prd.py PRD-TEMPLATE.md
       - name: Validate ticket template, example, harness profiles, and process
-        run: python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md --process TICKET-DEVELOPMENT-PROCESS.md --factory FACTORY.example.md
+        run: python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md --profiles HARNESS-PROFILES.md --process TICKET-DEVELOPMENT-PROCESS.md --factory FACTORY.example.md --agents AGENTS.example.md --claude CLAUDE.example.md
       - name: Validate example ticket pack (semantic gates)
         run: python scripts/validate_ticket_pack.py examples/ticket-pack --factory examples/ticket-pack/FACTORY.md
       - name: Run validator tests

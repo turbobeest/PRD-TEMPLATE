@@ -27,6 +27,8 @@ Use `n/a — <reason>` only when a field genuinely does not apply. Do not invent
 5. Verification commands are executed by an **evidence actor**: `agent`, `ci`, or `human`. A check the assigned harness cannot run is `not run`, never `passed`.
 6. UI-visible outcomes require **render proof** (desktop and mobile screenshots plus a clean console), not HTTP 200 or unit tests alone.
 7. Pick the harness that can actually prove the outcome. Do not assign Grok Build a ticket whose proof lives only on the user's laptop, and do not assign a local TUI a ticket whose user can only see an in-browser preview.
+8. **Ticket is ground truth.** Do not write TUI-local TODO/PLAN/NOTES/recap files or expand `AGENTS.md`/`CLAUDE.md`. Any TUI must continue the same issue from the ticket + linked files.
+9. **Shared knowledge graph is shared retrieval.** Query it to minimize context. Do not treat Claude memory, Codex recap, or Cursor memories as the graph. If the downselected graph is unreachable, stop (harness-prep), do not invent a private store.
 
 ---
 
@@ -191,12 +193,14 @@ Copy this into `execution.exact_prompt` and replace the brackets. Delete unused 
 Implement approved Linear issue <TEAM-123> using only its stated scope and linked contracts.
 Harness: <grok-build|claude-code|codex|cursor|human>. Model: <vendor.model>. Role: implementer.
 Load skills in this order before any edit: <skill-1>, <skill-2>.
+Query the shared knowledge graph for cited facts. Do not paste the full PRD.
+Do not create TUI-local TODO/PLAN/NOTES files or expand AGENTS.md/CLAUDE.md. The ticket is ground truth.
 Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
 Run the exact verification commands as the agent evidence actor.
 For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
 Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
 Authorized external writes: <none|github-pr|linear-comment>.
-Stop and report if a blocking decision, missing skill, conflicting source, or failed invariant appears.
+Stop and report if a blocking decision, missing skill, unreachable shared graph, conflicting source, or failed invariant appears.
 Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
 ```
 
@@ -204,7 +208,7 @@ Verifier prompt skeleton:
 
 ```text
 Verify approved Linear issue <TEAM-123> as an independent <verifier>.
-Use only the ticket, linked contracts, diff, and evidence pack.
+Use only the ticket, linked contracts, diff, evidence pack, and shared-graph facts the ticket cites.
 Confirm RED was for the intended reason, GREEN/regression/NFR passed, render proof matches the scenarios, and the diff stays inside the write set.
-Do not implement. Accept or reject with the exact failing gate.
+Do not implement. Do not write TUI-local notes. Accept or reject with the exact failing gate.
 ```
