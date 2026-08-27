@@ -10,7 +10,7 @@ This repository is not an app. It is the contract between:
 
 It is designed so Claude Code, Codex, Grok Build, Cursor, Pi, or a human can all play **orchestrator** or **implementer** without the PRD becoming a vendor prompt dump.
 
-**Status.** v3.2 is on `main`. The 14-section PRD audit is frozen. Factory process is additive. Next: Codex and Claude Code adjudication of this architecture.
+**Status.** v3.2.2 is on `main` (`v3.2.2`). The 14-section PRD audit is frozen. Factory process is additive. Next: Codex and Claude Code adjudication of this architecture.
 
 ---
 
@@ -88,11 +88,34 @@ If you want a weekend clone of a toy app, this is too much. If you want multiple
 
 ---
 
+## Where this sits (PRODUCT, SOFTWARE, HARNESS)
+
+This repository is the **SOFTWARE** contract. That is the impetus for how the PRD is authored: comprehensive enough to be the product, decomposed enough that any TUI can execute one frozen ticket, portable enough that the driving TUI can change.
+
+It is one of three layers. They are separate products. **This repo is not the other two.**
+
+| Layer | Question it answers | Lives here? |
+|-------|---------------------|-------------|
+| **PRODUCT** | What should exist, and is it worth building? Discovery, idea validation, BMC, operational views, pitch, finances | No. Its output is an approved problem/scope that *feeds* the PRD |
+| **SOFTWARE** | What exactly will we build, with which factory, and which tickets? 14-section PRD + downselect + harness prep + living tickets | **Yes. This repository.** |
+| **HARNESS** | Which TUI/model is the cockpit that drives the others on a given program? | No. It *consumes* `FACTORY.md` and the ticket pack |
+
+Why the PRD is written this way, given that split:
+
+1. **PRODUCT must not leak into tickets.** Discovery artifacts are not execution units. Building the wrong thing with SDD/TDD is still the wrong thing.
+2. **SOFTWARE must not choose a vendor.** If the PRD named Claude vs Codex vs Grok Build, it would stop being a product spec and become a prompt dump. Orchestrator and harness are factory choices, recorded after the PRD is approved.
+3. **HARNESS must not own the spec.** If each TUI kept its own notes, TODO lists, and memory, tickets would not be interoperable. The ticket + linked files + listed addenda are ground truth; a TUI-neutral graph minimizes context; `AGENTS.md` / `CLAUDE.md` stay short.
+4. **The factory sits between SOFTWARE and HARNESS.** Owner picks the orchestrator, downselects resources, proves the harness (HARNESS-001…006), then the orchestrator authors tickets. Swap the cockpit later without rewriting the PRD.
+
+Words in this repo mean the layers above, not a company brand. Company products, if any, live in their own repositories.
+
+---
+
 ## Artifact map
 
 | File | Layer | Job |
 |------|-------|-----|
-| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | Product | 14-section architect-audit PRD + appendices B–D |
+| [`PRD-TEMPLATE.md`](PRD-TEMPLATE.md) | SOFTWARE spec | 14-section architect-audit PRD + appendices B–D |
 | [`TICKET-DEVELOPMENT-PROCESS.md`](TICKET-DEVELOPMENT-PROCESS.md) | Factory process | Orchestrator, catalog, prep, intensity, replan |
 | [`FACTORY.example.md`](FACTORY.example.md) | Program record | Copy to `FACTORY.md`: driving TUI + downselect |
 | [`RESOURCE-CATALOG.example.md`](RESOURCE-CATALOG.example.md) | Universe | Dated SOTA capabilities. Not permission. |
@@ -413,7 +436,7 @@ Write examples/replan/TEMPLATE.md. Ask the owner before scope/cost/security/trac
 
 ## Adjudication
 
-This v3.2 architecture is the joint draft for Grok Build, Codex, and Claude Code to review. The frozen part is the 14-section PRD. The living part is factory process: orchestrator choice, downselect, intensity, waves, and replan.
+This v3.2.2 architecture is the joint draft for Grok Build, Codex, and Claude Code to review. The frozen part is the 14-section PRD. The living part is factory process: orchestrator choice, downselect, intensity, waves, replan, ticket-as-ground-truth, shared graph, and addenda.
 
 Disagreements we want those reviews to settle:
 
