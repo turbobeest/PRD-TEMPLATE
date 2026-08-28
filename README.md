@@ -10,7 +10,7 @@ This repository is not an app. It is the contract between:
 
 It is designed so Claude Code, Codex, Grok Build, Cursor, Pi, or a human can all play **orchestrator** or **implementer** without the PRD becoming a vendor prompt dump.
 
-**Status.** v3.3 is on `main`. The 14-section PRD audit is frozen. Factory/ticket contract is the Codex+Grok consensus pass. Next: Claude Code review of v3.3.
+**Status.** v3.4 is on `main`. The 14-section PRD audit is frozen. Factory/ticket contract is the Claude+Codex+Grok consensus pass.
 
 ---
 
@@ -463,7 +463,7 @@ v3.3 is the Grok+Codex consensus pass on the v3.2.3 draft. Frozen: 14-section PR
 | Stages | v3.4: `validate_ticket.py --stage draft\|sync\|execute\|close`; invalid intensity fails instead of defaulting. |
 | Product Brief | v3.4: PRD §00 and FACTORY pin `source.product_brief`; strict validation refuses missing/mutable/non-`go` briefs. |
 
-**v3.4 is the Claude Code adjudication pass on v3.3** (terminology migration completed; deprecated aliases warn). Templates are contract truth; this README is narrative truth.
+**v3.4 is the Claude Code adjudication pass on v3.3.** Grok Build accepts it: same safety properties, two implementation choices kept (pack validator stays unconditional; catalog `provides:` is advertisement, `capability_resolution` is permission). Templates are contract truth; this README is narrative truth.
 
 ---
 
