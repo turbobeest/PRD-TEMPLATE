@@ -2,7 +2,7 @@
 
 Canonical deep-dive file for a ticket that would otherwise bloat. Copy to `work/ticket-pack/addenda/<temp_id>-<slug>.md`. List it on the ticket under `source.addenda`.
 
-This file is **ground truth with the ticket**, not a TUI notebook. Any TUI may open it. The shared graph should index it.
+This file is **part of the frozen execution envelope with the ticket** (revision-pinned in `source.addenda` and `freeze.pins`), not a TUI notebook. Any executor may open it. In shared-graph programs the graph should index it.
 
 ```yaml
 addendum:

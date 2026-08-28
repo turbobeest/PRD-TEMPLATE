@@ -221,6 +221,70 @@ def _strict_placeholder_issues(text: str) -> list[Issue]:
     ]
 
 
+PRODUCT_BRIEF_KEYS = ("path", "revision", "content_hash", "status", "owner", "go_no_go")
+
+
+def _validate_product_brief(text: str, spans: dict[str, tuple[int, int, str]], *, strict: bool) -> tuple[list[Issue], list[Issue]]:
+    """Pin check for the PRODUCT -> SOFTWARE boundary.
+
+    Default mode: missing/partial brief reference is a warning (older PRDs).
+    Strict/readiness mode: SOFTWARE must not proceed from a missing, mutable,
+    or non-`go` Product Brief, so those become errors.
+    """
+    errors: list[Issue] = []
+    warnings: list[Issue] = []
+    span = spans.get("00")
+    block = text[span[0] : span[1]] if span else ""
+    brief = re.search(r"(?ms)^\s*product_brief:\s*\n(?P<body>(?:[ \t]+.*\n)*)", block)
+    sink = errors if strict else warnings
+    if not brief:
+        sink.append(
+            Issue(
+                "missing-product-brief",
+                "§00 should pin source.product_brief (path, revision, content_hash, status, owner, go_no_go).",
+            )
+        )
+        return errors, warnings
+
+    body = brief.group("body")
+    for key in PRODUCT_BRIEF_KEYS:
+        if not _contains_yaml_key(body, key):
+            sink.append(Issue("incomplete-product-brief", f"product_brief is missing '{key}'."))
+
+    if strict:
+        for key in ("revision", "content_hash"):
+            match = re.search(rf"(?m)^\s*{key}:\s*(?P<val>.+)$", body)
+            value = match.group("val").strip().strip("\"'") if match else ""
+            if not value or "<" in value or value.lower() in {"tbd", "unknown", "mutable", "n/a"}:
+                errors.append(
+                    Issue(
+                        "mutable-product-brief",
+                        f"Strict mode requires an immutable product_brief.{key}; found '{value or 'unset'}'.",
+                    )
+                )
+        decision = re.search(r"(?m)^\s*go_no_go:\s*(?P<val>.+)$", body)
+        raw_decision = decision.group("val").strip().strip("\"'") if decision else ""
+        token = "" if ("|" in raw_decision or "<" in raw_decision) else raw_decision.split()[0].lower() if raw_decision else ""
+        if token != "go":
+            errors.append(
+                Issue(
+                    "product-brief-not-go",
+                    f"Strict mode requires product_brief.go_no_go: go; found '{token or 'unset'}'. SOFTWARE must not proceed.",
+                )
+            )
+        status = re.search(r"(?m)^\s*status:\s*(?P<val>.+)$", body)
+        raw_status = status.group("val").strip().strip("\"'") if status else ""
+        status_token = "" if ("|" in raw_status or "<" in raw_status) else raw_status.split()[0].lower() if raw_status else ""
+        if token == "go" and status_token and status_token != "go":
+            errors.append(
+                Issue(
+                    "contradictory-product-brief",
+                    f"product_brief.status '{status_token}' contradicts go_no_go: go.",
+                )
+            )
+    return errors, warnings
+
+
 def validate(path: Path, *, strict: bool = False) -> ValidationResult:
     try:
         text = path.read_text(encoding="utf-8")
@@ -239,6 +303,9 @@ def validate(path: Path, *, strict: bool = False) -> ValidationResult:
         errors.extend(_strict_placeholder_issues(text))
 
     warnings: list[Issue] = []
+    brief_errors, brief_warnings = _validate_product_brief(text, spans, strict=strict)
+    errors.extend(brief_errors)
+    warnings.extend(brief_warnings)
     if "## Appendix B — Linear ticket decomposition contract" not in text:
         warnings.append(
             Issue(
@@ -246,11 +313,11 @@ def validate(path: Path, *, strict: bool = False) -> ValidationResult:
                 "Appendix B Linear ticket decomposition is recommended before ticket generation.",
             )
         )
-    if "## Appendix C — Harness and execution assignment" not in text:
+    if "## Appendix C — Executor and execution assignment" not in text:
         warnings.append(
             Issue(
-                "missing-harness-assignment",
-                "Appendix C harness/model/skill/prompt assignment is recommended before ticket generation.",
+                "missing-executor-assignment",
+                "Appendix C executor/model/skill/prompt assignment is recommended before ticket generation.",
             )
         )
     if "## Appendix D — Orchestrator, harness prep, and living tickets" not in text:

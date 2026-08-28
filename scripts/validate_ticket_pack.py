@@ -9,6 +9,11 @@ semantic gate:
 2. Every ticket catalog_id is in the factory downselect (and not blocked).
 3. Write sets inside a wave are disjoint.
 4. blocked_by graph is acyclic.
+5. Every required capability on an executable ticket resolves through the
+   owner-approved FACTORY.md capability_resolution to a downselected
+   resource, the assigned executor, and accepted preparation evidence.
+6. retrieval_mode: shared-graph tickets require an owner-downselected,
+   preparation-proven graph. direct-links programs never fail for lacking one.
 
 Dependency-free. Does not replace human review of vertical slicing.
 """
@@ -26,6 +31,13 @@ PRODUCT_TYPES = {"implementation", "discovery", "migration", "hardening"}
 PREP_TYPES = {"harness-prep"}
 PARENT_TYPES = {"parent"}
 SKIP_NAMES = {"readme.md", "factory.md"}
+
+ACCEPTED_PREP = {"accepted", "complete", "green"}
+
+# Deprecated capability aliases -> canonical expansion (warned, then resolved).
+DEPRECATED_CAPABILITY_ALIASES = {
+    "repository.read-write": ("repository.read", "repository.write"),
+}
 
 YAML_FENCE_RE = re.compile(r"(?ms)^```ya?ml\s*\n(?P<body>.*?)^```\s*$")
 
@@ -46,6 +58,18 @@ class Ticket:
     write_set: list[str] = field(default_factory=list)
     catalog_ids: list[str] = field(default_factory=list)
     prep_status: str | None = None
+    executor: str | None = None
+    required_capabilities: list[str] = field(default_factory=list)
+    retrieval_mode: str | None = None
+
+
+@dataclass
+class CapabilityResolution:
+    capability: str
+    resource: str | None
+    executors: list[str]
+    proof: str | None
+    restriction: str | None
 
 
 @dataclass
@@ -55,6 +79,8 @@ class Factory:
     blocked_ids: list[str]
     prep_tickets: list[str]
     prep_status: str
+    capability_resolution: dict[str, CapabilityResolution] = field(default_factory=dict)
+    memory: str | None = None
 
 
 @dataclass
@@ -147,6 +173,12 @@ def parse_ticket(path: Path) -> Ticket | None:
     prep_status = _scalar(block, "prep_status")
     if prep_status and ("|" in prep_status or "<" in prep_status):
         prep_status = None
+    executor = _scalar(block, "executor") or _scalar(block, "harness")
+    if executor and ("|" in executor or "<" in executor):
+        executor = None
+    retrieval_mode = _scalar(block, "retrieval_mode")
+    if retrieval_mode and ("|" in retrieval_mode or "<" in retrieval_mode):
+        retrieval_mode = None
     return Ticket(
         path=str(path),
         temp_id=temp_id,
@@ -156,7 +188,35 @@ def parse_ticket(path: Path) -> Ticket | None:
         write_set=_clean_ids(_list(block, "expected_write_set")),
         catalog_ids=_clean_ids(_list(block, "catalog_ids")),
         prep_status=prep_status.lower() if prep_status else None,
+        executor=executor.lower() if executor else None,
+        required_capabilities=_clean_ids(_list(block, "required_capabilities")),
+        retrieval_mode=retrieval_mode.lower() if retrieval_mode else None,
     )
+
+
+def _parse_capability_resolution(block: str) -> dict[str, CapabilityResolution]:
+    section = _nested(block, "capability_resolution")
+    if not section:
+        return {}
+    resolutions: dict[str, CapabilityResolution] = {}
+    entries = re.split(r"(?m)^\s*-\s+(?=capability:)", section)
+    for entry in entries:
+        capability = _scalar(entry, "capability")
+        if not capability or capability.startswith("<"):
+            continue
+        executors = _clean_ids(_list(entry, "executor")) or []
+        if not executors:
+            single = _scalar(entry, "executor")
+            if single and not single.startswith("<"):
+                executors = [single]
+        resolutions[capability] = CapabilityResolution(
+            capability=capability,
+            resource=_scalar(entry, "resource"),
+            executors=[token.lower() for token in executors],
+            proof=_scalar(entry, "proof"),
+            restriction=_scalar(entry, "restriction"),
+        )
+    return resolutions
 
 
 def parse_factory(path: Path) -> Factory:
@@ -169,12 +229,17 @@ def parse_factory(path: Path) -> Factory:
         token = match.group("id").strip().strip("\"'")
         if token.startswith("RES-"):
             blocked_ids.append(token)
+    memory = _scalar(downselect or block, "memory")
+    if memory and ("|" in memory or "<" in memory):
+        memory = None
     return Factory(
         path=str(path),
         catalog_ids=_clean_ids(_list(downselect or block, "catalog_ids")),
         blocked_ids=_clean_ids(blocked_ids),
         prep_tickets=_clean_ids(_list(prep or block, "tickets")),
         prep_status=(_scalar(prep, "status") or "").split("|", 1)[0].strip().lower(),
+        capability_resolution=_parse_capability_resolution(block),
+        memory=memory.lower() if memory else None,
     )
 
 
@@ -241,6 +306,138 @@ def _cycles(by_id: dict[str, Ticket]) -> list[str]:
     for temp_id in by_id:
         dfs(temp_id, [temp_id])
     return found
+
+
+def _is_executable_product(ticket: Ticket) -> bool:
+    if ticket.ticket_type in PARENT_TYPES:
+        return False
+    if ticket.ticket_type in PREP_TYPES or ticket.temp_id.startswith("HARNESS-"):
+        return False
+    return ticket.ticket_type in PRODUCT_TYPES or ticket.ticket_type == ""
+
+
+def _prep_evidence_ok(proof: str, by_id: dict[str, Ticket], factory: Factory) -> tuple[bool, str]:
+    """Return (ok, reason). Proof is a HARNESS-* ticket id or a non-empty evidence path."""
+    if proof.startswith("HARNESS-"):
+        ticket = by_id.get(proof)
+        if ticket is None:
+            return False, f"prep ticket {proof} is not in the pack"
+        status = ticket.prep_status or ""
+        if status in ACCEPTED_PREP:
+            return True, ""
+        if not status and factory.prep_status in ACCEPTED_PREP and proof in factory.prep_tickets:
+            return True, ""
+        return False, f"prep ticket {proof} has prep_status={ticket.prep_status or 'unset'}"
+    return True, ""  # non-HARNESS evidence reference; existence is reviewed by humans
+
+
+def _validate_capabilities(
+    tickets: list[Ticket], factory: Factory, by_id: dict[str, Ticket]
+) -> tuple[list[Issue], list[Issue]]:
+    errors: list[Issue] = []
+    warnings: list[Issue] = []
+    allowed = set(factory.catalog_ids)
+    blocked = set(factory.blocked_ids)
+
+    for ticket in tickets:
+        if not _is_executable_product(ticket):
+            continue
+        capabilities: list[str] = []
+        for raw in ticket.required_capabilities:
+            if raw in DEPRECATED_CAPABILITY_ALIASES:
+                warnings.append(
+                    Issue(
+                        "deprecated-capability-alias",
+                        f"{ticket.temp_id} uses deprecated capability '{raw}'; "
+                        f"use {' + '.join(DEPRECATED_CAPABILITY_ALIASES[raw])}.",
+                    )
+                )
+                capabilities.extend(DEPRECATED_CAPABILITY_ALIASES[raw])
+            else:
+                capabilities.append(raw)
+        if not capabilities:
+            warnings.append(
+                Issue(
+                    "missing-required-capabilities",
+                    f"{ticket.temp_id} declares no required_capabilities; capability resolution cannot be proven.",
+                )
+            )
+        for capability in capabilities:
+            resolution = factory.capability_resolution.get(capability)
+            if resolution is None:
+                errors.append(
+                    Issue(
+                        "capability-unresolved",
+                        f"{ticket.temp_id} requires '{capability}' but FACTORY.md capability_resolution does not resolve it.",
+                    )
+                )
+                continue
+            resource = resolution.resource
+            if resource is None or resource.startswith("<"):
+                errors.append(
+                    Issue(
+                        "capability-unresolved",
+                        f"FACTORY.md resolves '{capability}' without a concrete resource id.",
+                    )
+                )
+            elif resource in blocked or (allowed and resource not in allowed):
+                errors.append(
+                    Issue(
+                        "capability-provider-not-downselected",
+                        f"{ticket.temp_id} requires '{capability}' resolved to {resource}, "
+                        "which is not in the owner downselect (or is blocked).",
+                    )
+                )
+            if (
+                ticket.executor
+                and resolution.executors
+                and "any" not in resolution.executors
+                and "all" not in resolution.executors
+                and ticket.executor not in resolution.executors
+            ):
+                errors.append(
+                    Issue(
+                        "capability-executor-mismatch",
+                        f"{ticket.temp_id} assigns executor '{ticket.executor}' but '{capability}' "
+                        f"is only resolved for: {', '.join(resolution.executors)}.",
+                    )
+                )
+            proof = resolution.proof
+            if proof is None or proof.startswith("<") or proof.lower() in {"", "none", "n/a"}:
+                errors.append(
+                    Issue(
+                        "capability-prep-unproven",
+                        f"'{capability}' has no preparation proof/evidence in FACTORY.md capability_resolution.",
+                    )
+                )
+            else:
+                ok, reason = _prep_evidence_ok(proof, by_id, factory)
+                if not ok:
+                    errors.append(
+                        Issue(
+                            "capability-prep-unproven",
+                            f"'{capability}' preparation evidence failed: {reason}.",
+                        )
+                    )
+    return errors, warnings
+
+
+def _validate_retrieval(tickets: list[Ticket], factory: Factory) -> list[Issue]:
+    errors: list[Issue] = []
+    graph_resolved = "graph.query" in factory.capability_resolution
+    graph_downselected = bool(factory.memory and factory.memory != "none") or graph_resolved
+    for ticket in tickets:
+        if not _is_executable_product(ticket):
+            continue
+        if ticket.retrieval_mode == "shared-graph" and not graph_downselected:
+            errors.append(
+                Issue(
+                    "graph-not-downselected",
+                    f"{ticket.temp_id} sets retrieval_mode: shared-graph but the factory downselects no graph "
+                    "(downselect.memory is none/absent and graph.query is unresolved).",
+                )
+            )
+    return errors
 
 
 def validate_pack(pack_dir: Path, factory_path: Path) -> PackResult:
@@ -337,6 +534,11 @@ def validate_pack(pack_dir: Path, factory_path: Path) -> PackResult:
                 "Factory downselect.catalog_ids is empty; catalog assignment cannot be proven.",
             )
         )
+
+    capability_errors, capability_warnings = _validate_capabilities(tickets, factory, by_id)
+    errors.extend(capability_errors)
+    warnings.extend(capability_warnings)
+    errors.extend(_validate_retrieval(tickets, factory))
 
     for cycle in _cycles(by_id):
         errors.append(Issue("dependency-cycle", f"blocked_by cycle: {cycle}"))

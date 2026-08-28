@@ -4,7 +4,7 @@ Keep this file **short**. It binds `AGENTS.md` to the Grok Build sandbox. It is 
 
 ## First-class rule
 
-Tickets + linked files are ground truth. The shared knowledge graph (if downselected and reachable from this sandbox) is how context is minimized. Do not write TUI-local `TODO.md`, `PLAN.md`, notes, or expand `AGENTS.md` / `CLAUDE.md`. If the graph is in the factory downselect but unreachable here, stop — that is a harness-prep failure, not permission to start a private notebook.
+The PRD and approved decisions govern behavior; the frozen ticket + linked files govern this execution assignment. In `retrieval_mode: shared-graph` (downselected and reachable from this sandbox) the graph is how context is minimized; in `direct-links` the ticket and its pinned links are the entire context. Do not write TUI-local `TODO.md`, `PLAN.md`, notes, or expand `AGENTS.md` / `CLAUDE.md`. If the graph is in the factory downselect but unreachable here, stop — that is a preparation failure, not permission to start a private notebook.
 
 ## Sandbox
 
@@ -15,7 +15,7 @@ Tickets + linked files are ground truth. The shared knowledge graph (if downsele
 
 ## Skills and graph
 
-Open named skills **before the first edit**. Query the shared graph for cited FR/contract paths instead of loading the full PRD. Stop if a named skill or required graph is missing. No invented `imagine_*` tools.
+Open named skills **before the first edit**. In shared-graph mode, query the graph for cited FR/contract paths instead of loading the full PRD. Stop if a named skill or a required graph is missing; direct-links tickets never require one. No invented `imagine_*` tools.
 
 ## Proof this TUI must run
 

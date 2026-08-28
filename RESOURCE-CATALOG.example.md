@@ -18,7 +18,20 @@ Copy to `RESOURCE-CATALOG.md` in the product or factory repository and keep rese
 # works_in_tuis: [grok-build, claude-code, codex, cursor, pi, human]
 # last_verified: YYYY-MM-DD
 # status: available | deprecated | blocked
+# provides: [<capability ids from TICKET-DEVELOPMENT-PROCESS.md §4.4>]
 # notes: knobs, limits, "do not invent if missing"
+```
+
+`provides` is machine-readable research: which capabilities this resource can offer (e.g. `preview.live`, `browser.desktop`, `ci.execute`). It is **not** permission and **not** proof — the owner-approved `capability_resolution` in `FACTORY.md`, backed by harness-prep evidence, is what a ticket's `required_capabilities` resolve against.
+
+```yaml
+# Examples of provides on three rows above:
+RES-compute-grok-sandbox:
+  provides: [repository.read, repository.write, shell.execute, preview.live, network.public]
+RES-qa-browser-smoke:
+  provides: [browser.desktop, browser.mobile, production-build-smoke]
+RES-compute-ci:
+  provides: [ci.execute, shell.execute]
 ```
 
 ## Catalog

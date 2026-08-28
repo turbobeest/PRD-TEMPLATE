@@ -4,7 +4,7 @@ This is the compilation target for an approved PRD. Create one file per proposed
 
 The ticket is also the **execution envelope**. It names intensity, executor, model, capabilities, compute knobs, skills, hooks, memory, catalog ids, exact prompt, stop conditions, authorized external writes, verifier panel, freeze revision, and closure actor. Prescriptions MUST be a subset of `FACTORY.md` downselect. `HARNESS-PROFILES.md` holds **executor** profiles (the HARNESS *product* is the cockpit). `TICKET-DEVELOPMENT-PROCESS.md` is the orchestrator / prep / living-backlog contract.
 
-Intensity bands: `lite` (outcome + one proof + DoD), `standard` (this template with unused fields `n/a`), `strict` (standard + auditor + rollout proof). Escalate; do not start at max. Harness-prep work uses `HARNESS-PREP-TICKET-TEMPLATE.md`, not this file.
+Intensity bands: `lite` (outcome + one proof + DoD), `standard` (this template with unused fields `n/a`), `strict` (standard + auditor + rollout proof). Escalate; do not start at max. Validation is stage-aware (`validate_ticket.py --stage draft|sync|execute|close`): a draft may carry placeholders; a syncing ticket needs freeze/closure blocks and concrete values; an executing ticket must be `frozen` with every revision pin; a closing ticket needs a valid closure actor. Every `required_capabilities` id must resolve through the owner-approved `FACTORY.md` `capability_resolution` (vocabulary: `TICKET-DEVELOPMENT-PROCESS.md` §4.4). Harness-prep work uses `HARNESS-PREP-TICKET-TEMPLATE.md`, not this file.
 
 Delete instructional prose when filling the ticket. Use `n/a — <reason>` only when a section genuinely does not apply. An unresolved decision affecting product behavior, safety, data, a public contract, compliance, cost, or irreversible architecture requires a blocking decision ticket; it is not an implementation assumption.
 
@@ -59,6 +59,20 @@ freeze:
   status: draft | frozen | cancelled
   revision: "<git commit of this ticket + pinned addenda, or content hash>"
   prompt_contract_version: "1.0"
+  # Pin everything that could change this ticket's meaning. Required at
+  # stage=execute even for markdown-only programs — immutability must not
+  # depend on a tracker sync manifest existing.
+  pins:
+    prd_revision: "<commit / content hash of the approved PRD>"
+    decision_revisions: ["<DEC-001@revision or n/a>"]
+    contract_revisions: ["<path@revision or n/a>"]
+    factory_revision: "<commit / content hash of FACTORY.md>"
+    executor_profile_revision: "<commit / content hash of HARNESS-PROFILES.md>"
+    addenda_revisions: ["<path@revision or n/a>"]
+    exact_prompt_digest: "<sha256 of execution.exact_prompt>"
+  cancelled:
+    reason: "<n/a until cancelled>"
+    replaced_by: "<ticket id or n/a>"
 
 execution:
   intensity: lite | standard | strict
@@ -79,13 +93,15 @@ execution:
   memory: shared-graph | none
   tui_local_memory: forbidden
   catalog_ids: ["<RES-... from FACTORY.md downselect>"]
-  required_capabilities:
-    - repository.read-write
+  required_capabilities:          # vocabulary: TICKET-DEVELOPMENT-PROCESS.md §4.4
+    - repository.read
+    - repository.write
     - preview.live
     - browser.desktop
     - browser.mobile
     - production-build-smoke
-  context: ticket+linked-contracts+addenda+graph-retrieval
+  retrieval_mode: direct-links | shared-graph
+  context: ticket+linked-contracts+addenda
   context_budget: green | yellow | red
   verifier_executor: human | claude-code | codex | grok-build | cursor | pi
   verifier_model: "<pin; independence is execution_context_id + policy, not a weaker tier>"
@@ -99,7 +115,7 @@ execution:
     Implement approved issue <TEMP-ID> using only its stated scope and linked contracts.
     Executor: <executor>. Model: <vendor.model>. Role: implementer. Intensity: <band>.
     Load skills in this order before any edit: <skill-1>, <skill-2>.
-    Query the shared knowledge graph for cited FR/contract/code facts. Do not paste the full PRD.
+    Retrieval mode: <direct-links|shared-graph>. direct-links: use only this frozen ticket and its revision-pinned linked artifacts. shared-graph: query the owner-downselected graph for cited FR/contract/code facts only; it retrieves, it is never authority; if it is unreachable, stop — that is a preparation failure. Do not paste the full PRD in either mode.
     Load addenda listed on this ticket only when cited or marked load: required. Do not ingest sibling tickets.
     Do not create TUI-local notes, TODO.md, PLAN.md, NOTES.md, recap files, or expand AGENTS.md/CLAUDE.md.
     Behavior authority is the PRD and approved decisions. This frozen ticket is the execution envelope and may narrow, never override, those sources.
@@ -108,7 +124,7 @@ execution:
     For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
     Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
     Authorized external writes: none.
-    Stop and report if a blocking decision, missing skill, unreachable shared graph (when required), resource not in the factory downselect, conflicting source, or failed invariant appears.
+    Stop and report if a blocking decision, missing skill, unreachable shared graph (shared-graph mode only), unresolved required capability, resource not in the factory downselect, conflicting source, or failed invariant appears.
     Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
   stop_conditions:
     - "<condition that must halt implementation rather than invent a decision>"
@@ -127,7 +143,7 @@ For a parent issue, retain the outcome, source coverage, child-ticket map, depen
 
 Capability tier (`frontier` / `balanced` / `economy`) is cost/quality, **not** independence. Verifier policy is risk-based: lite may skip an independent model; standard requires a **fresh** `execution_context_id`; strict requires a separate executor identity/context and preferably a different `model_family` or `vendor`, plus auditor. The implementer MUST NOT mark its own work done. Fill §14 from artifacts; every named verifier accepts or rejects. High-risk slices SHOULD list multiple frontier `verifiers`; all must accept. `closure.actor` (owner or authorized-automation) is the only closer.
 
-The **frozen ticket** is the execution envelope (plus linked files **and listed addenda**). It may **narrow** the PRD; it must never override approved decisions, the PRD, or versioned contracts. The shared knowledge graph retrieves facts so no TUI has to load the whole PRD or keep private notes. Retrieval is not authority. TUI-local task lists are forbidden.
+The **frozen ticket** is the execution envelope (plus linked files **and listed addenda**). It may **narrow** the PRD; it must never override approved decisions, the PRD, or versioned contracts. In `retrieval_mode: shared-graph`, the owner-downselected graph retrieves facts so no executor has to load the whole PRD or keep private notes; in `direct-links`, the frozen ticket and its revision-pinned artifacts are the entire context. Retrieval is never authority. TUI-local task lists are forbidden in either mode.
 
 **HARNESS vs executor.** The HARNESS *product* is the cockpit/control plane. `execution.executor` is the worker runtime assigned to this ticket (Grok Build, Claude Code, Codex, Cursor, Pi, human). Do not use those words interchangeably. `HARNESS-001…006` ids are factory/executor-enablement tickets; they are not the HARNESS product.
 
@@ -401,7 +417,8 @@ Restate the YAML `execution` block in prose so a reviewer who only reads the Lin
 - **Required capabilities**: `<resolved by FACTORY.md to this executor>`
 - **Hooks / memory**: hooks from downselect or none. Memory is `shared-graph` (query the TUI-neutral graph) or `none` with a reason. `tui_local_memory` is always `forbidden`
 - **Catalog ids used**: `<RES-... subset of FACTORY.md>`
-- **Context policy**: ticket + linked contracts + listed addenda + graph retrieval; load `on-demand` addenda only when cited; do not paste the full PRD; do not write TUI-local notes
+- **Retrieval mode**: `direct-links` (frozen ticket + revision-pinned links only) or `shared-graph` (owner-downselected, prep-proven graph; cited retrieval only)
+- **Context policy**: ticket + linked contracts + listed addenda (+ graph retrieval only in shared-graph mode); load `on-demand` addenda only when cited; do not paste the full PRD; do not write TUI-local notes
 - **Exact prompt**: the literal `execution.exact_prompt` text; do not paraphrase at runtime
 - **Stop conditions**: `<copied from YAML>`
 - **Authorized external writes**: `<none | github-pr | linear-comment | deploy | ...>`
@@ -414,7 +431,7 @@ Parent tickets set executor `none` and list the child implementation assignments
 
 ## 14. Results-proven analysis
 
-Not a self-attestation. Fill from artifacts at completion. A named verifier of a different model class accepts or rejects. The implementer may not close the issue.
+Not a self-attestation. Fill from artifacts at completion. Every named verifier — independent per the intensity policy (fresh context for standard; separate execution identity, preferably different family/vendor, for strict) — accepts or rejects. The implementer may not close the issue.
 
 | Gate | Command / artifact | Result | Why this proves the outcome |
 |------|--------------------|--------|-----------------------------|

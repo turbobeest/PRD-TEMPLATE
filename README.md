@@ -1,6 +1,6 @@
 # PRD → Factory → Tickets
 
-A portable architecture for specifying a product once, then driving implementation with an owner-chosen **orchestrator**, an authorized **harness**, and **deterministic tickets** that stay honest as the code changes.
+A portable architecture for specifying a product once, then driving implementation with an owner-chosen **orchestrator**, authorized **executors**, and **deterministic tickets** that stay honest as the code changes.
 
 This repository is not an app. It is the contract between:
 
@@ -106,9 +106,9 @@ Invariant: *Product decides why and what is worth building. Software specifies e
 Why the PRD is written this way, given that split:
 
 1. **PRODUCT must not leak into tickets.** Discovery artifacts are not execution units. Building the wrong thing with SDD/TDD is still the wrong thing.
-2. **SOFTWARE must not choose a vendor.** If the PRD named Claude vs Codex vs Grok Build, it would stop being a product spec and become a prompt dump. Orchestrator and harness are factory choices, recorded after the PRD is approved.
-3. **HARNESS must not own the spec.** If each TUI kept its own notes, TODO lists, and memory, tickets would not be interoperable. The ticket + linked files + listed addenda are ground truth; a TUI-neutral graph minimizes context; `AGENTS.md` / `CLAUDE.md` stay short.
-4. **The factory sits between SOFTWARE and HARNESS.** Owner picks the orchestrator, downselects resources, proves the harness (HARNESS-001…006), then the orchestrator authors tickets. Swap the cockpit later without rewriting the PRD.
+2. **SOFTWARE must not choose a vendor.** If the PRD named Claude vs Codex vs Grok Build, it would stop being a product spec and become a prompt dump. Orchestrator and executor are factory choices, recorded after the PRD is approved.
+3. **HARNESS must not own the spec.** If each TUI kept its own notes, TODO lists, and memory, tickets would not be interoperable. The frozen ticket + revision-pinned links + listed addenda govern the execution assignment (behavior authority stays with the PRD and decisions); a TUI-neutral graph is optional retrieval; `AGENTS.md` / `CLAUDE.md` stay short.
+4. **The factory sits between SOFTWARE and HARNESS.** Owner picks the orchestrator, downselects resources, resolves capabilities, proves the factory (HARNESS-001…006), then the orchestrator authors tickets. Swap the cockpit later without rewriting the PRD.
 
 Words in this repo mean the layers above, not a company brand. Company products, if any, live in their own repositories.
 
@@ -149,7 +149,7 @@ Passing an earlier gate never implies a later one.
 | 1 | **PRD audit** | All 14 section IDs, 3 diagrams, FR/NFR/acceptance/cost/out-of-scope |
 | 2 | **Decomposition** | Every SHALL maps to a vertical ticket; graph is acyclic; no §14 leakage |
 | 3 | **Factory** | Owner chose orchestrator; catalog downselected; HARNESS-001…006 accepted, including calibration |
-| 4 | **Execution** | Each implementation ticket names harness, model, skills, prompt, verifier; unused fields are `n/a` |
+| 4 | **Execution** | Each implementation ticket names executor, model, skills, retrieval mode, prompt, verifier; required capabilities resolve in `FACTORY.md`; unused fields are `n/a` |
 | 5 | **Delivery** | RED→GREEN evidence, render/interaction/production-build proof for UI, write set honored, **verifier accepted**, orchestrator replanned backlog |
 
 HTTP 200 is not done. “Tests passed” from the implementer is not close. A skipped check is `not run`.
@@ -192,7 +192,7 @@ Keep these IDs. They are the architect-audit contract.
 | `13-cost-envelope` | Burn ceiling |
 | `14-out-of-scope` | Explicit anti-requirements |
 
-Appendices (not audit sections): **A** checklist, **B** Linear/ticket decomposition, **C** harness execution, **D** orchestrator / prep / living tickets.
+Appendices (not audit sections): **A** checklist, **B** Linear/ticket decomposition, **C** executor assignment, **D** orchestrator / prep / living tickets.
 
 The PRD does **not** choose Claude vs Codex vs Grok Build. That would make the product spec unportable.
 
@@ -247,7 +247,7 @@ Each executable ticket is custom to the software, **not** a clone of the max tem
 
 **Mix the orchestrator must consider**, and may omit:
 
-TUI/harness · pinned `vendor.model` · effort/latency/token budget (`n/a` if the TUI has no knob) · skills in load order · hooks · memory · exact prompt · tests + evidence actor · wave + disjoint write set · verifier · close qualifications.
+Executor · pinned `vendor.model` · effort/latency/token budget (`n/a` if the executor has no knob) · skills in load order · hooks · retrieval mode · exact prompt · tests + evidence actor · wave + disjoint write set · verifier · close qualifications.
 
 Some tickets need **less**. Some need **more** (device farm, legal, formal eval) — add a named catalog resource; do not invent a side channel.
 
@@ -277,7 +277,7 @@ After every accepted close, and on any finding that invalidates an assumption, t
 |-------------|------------------------------|
 | Backlog (not started) | In-progress outcome / write set / acceptance |
 | Split, drop, re-intensity | Done work (reopen only as a new ticket) |
-| Reassign harness when proof failed | PRD scope, secrets, production, new recurring cost |
+| Reassign executor when proof failed | PRD scope, secrets, production, new recurring cost |
 
 In-progress freeze: cancel-and-replace, do not edit underfoot. Record: `examples/replan/TEMPLATE.md`.
 
@@ -300,7 +300,7 @@ Corp-SSH / air-gap programs stay on the markdown pack.
 
 ---
 
-## Harness profiles (implementer runtimes)
+## Executor profiles (implementer runtimes)
 
 Pick the TUI that can **prove** the outcome.
 
@@ -340,7 +340,8 @@ Grok Build specifics that break tickets written for a local developer: never ask
 python scripts/validate_prd.py PRD-TEMPLATE.md
 python scripts/validate_prd.py --strict docs/prd/approved.md
 
-# Ticket shape, harness profiles, process doc, factory record
+# Ticket shape, executor profiles, process doc, factory record
+# (--stage sync|execute|close escalates envelope requirements)
 python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE.md examples/TKT-LITE-EXAMPLE.md \
   --profiles HARNESS-PROFILES.md \
   --process TICKET-DEVELOPMENT-PROCESS.md \
@@ -348,7 +349,8 @@ python scripts/validate_ticket.py LINEAR-TICKET-TEMPLATE.md examples/TKT-EXAMPLE
   --agents AGENTS.example.md \
   --claude CLAUDE.example.md
 
-# Semantic pack gates (prep wave, catalog subset, disjoint waves, cycles)
+# Semantic pack gates (prep wave, catalog subset, capability resolution,
+# retrieval mode, disjoint waves, cycles)
 python scripts/validate_ticket_pack.py examples/ticket-pack \
   --factory examples/ticket-pack/FACTORY.md
 
@@ -401,7 +403,7 @@ Do not implement code. Do not write to Linear/Jira/GitHub.
 
 ```text
 Implement <ID> using only its stated scope, linked contracts, and exact_prompt.
-Load named skills first. Query the shared knowledge graph; do not paste the PRD.
+Load named skills first. Honor retrieval_mode (direct-links: pinned links only; shared-graph: cited retrieval); do not paste the PRD.
 Do not write TUI-local TODO/PLAN/NOTES or expand AGENTS.md/CLAUDE.md.
 Follow SDD and TDD RED → GREEN → REFACTOR.
 You are the evidence actor. Do not expand from the PRD. Do not close the issue.
@@ -455,12 +457,18 @@ v3.3 is the Grok+Codex consensus pass on the v3.2.3 draft. Frozen: 14-section PR
 | Naming | HARNESS = cockpit product. `execution.executor` = worker. FACTORY = join record, not a fourth product. |
 | Close | `closure.actor`: owner or authorized-automation. |
 
-Claude Code still owes a review of **v3.3**. Until then, treat this README as narrative truth and the templates as contract truth.
+| Capability resolution | v3.4: tickets' `required_capabilities` must resolve through owner-approved `FACTORY.md` `capability_resolution` to a downselected resource, the assigned executor, and accepted prep evidence. |
+| Retrieval | v3.4: explicit `retrieval_mode: direct-links \| shared-graph`. Graph is optional; direct-links programs never fail for lacking one. |
+| Freeze | v3.4: `freeze.pins` pin PRD, decisions, contracts, factory, executor-profile, addenda revisions + exact-prompt digest — markdown-only programs get the same immutability as tracker-synced ones. |
+| Stages | v3.4: `validate_ticket.py --stage draft\|sync\|execute\|close`; invalid intensity fails instead of defaulting. |
+| Product Brief | v3.4: PRD §00 and FACTORY pin `source.product_brief`; strict validation refuses missing/mutable/non-`go` briefs. |
+
+**v3.4 is the Claude Code adjudication pass on v3.3** (terminology migration completed; deprecated aliases warn). Templates are contract truth; this README is narrative truth.
 
 ---
 
 ## Provenance
 
-v3 PRD audit IDs come from [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories). v3.1 added Linear SDD/TDD decomposition. v3.2 adds harness execution, Grok Build as a first-class runtime, orchestrator/factory process, and the semantic pack validator.
+v3 PRD audit IDs come from [`turbobeest/dark-software-factories`](https://github.com/turbobeest/dark-software-factories). v3.1 added Linear SDD/TDD decomposition. v3.2 added executor assignment, Grok Build as a first-class runtime, orchestrator/factory process, and the semantic pack validator. v3.3 was the Grok+Codex consensus (two-axis authority, executor vs HARNESS). v3.4 is the Claude Code adjudication: machine-verifiable capability resolution, explicit retrieval mode, complete freeze pins, Product Brief wiring, and stage-aware validation.
 
 Do not overwrite `PRD-TEMPLATE.md` blindly from upstream. Preserve `01-vision` … `14-out-of-scope` and the three diagram ids.

@@ -1,6 +1,6 @@
 # Example implementation ticket (Grok Build)
 
-This is a **calibration example**, not a product specification. It shows the level of harness, model, skill, prompt, SDD, TDD, and results-proven detail an approved implementation issue should carry. Copy the shape, not the domain.
+This is a **calibration example**, not a product specification. It shows the level of executor, model, skill, prompt, SDD, TDD, and results-proven detail an approved implementation issue should carry. Copy the shape, not the domain.
 
 ```yaml
 linear:
@@ -50,6 +50,17 @@ freeze:
   status: draft
   revision: "example-unfrozen"
   prompt_contract_version: "1.0"
+  pins:
+    prd_revision: "example-not-a-real-prd"
+    decision_revisions: ["DEC-001@example"]
+    contract_revisions: ["n/a — greenfield"]
+    factory_revision: "example-factory-rev"
+    executor_profile_revision: "example-profiles-rev"
+    addenda_revisions: ["n/a — none listed"]
+    exact_prompt_digest: "example-sha256"
+  cancelled:
+    reason: "n/a"
+    replaced_by: "n/a"
 
 execution:
   intensity: standard
@@ -71,12 +82,14 @@ execution:
   tui_local_memory: forbidden
   catalog_ids: ["RES-tui-grok-build", "RES-model-grok-45", "RES-skill-design-ui", "RES-compute-grok-sandbox", "RES-qa-browser-smoke"]
   required_capabilities:
-    - repository.read-write
+    - repository.read
+    - repository.write
     - preview.live
     - browser.desktop
     - browser.mobile
     - production-build-smoke
-  context: ticket+linked-contracts+addenda+graph-retrieval
+  retrieval_mode: direct-links
+  context: ticket+linked-contracts+addenda
   context_budget: green
   verifier_executor: human
   verifier_model: independent-owner
@@ -90,7 +103,7 @@ execution:
     Implement approved Linear issue TKT-FR001-01 using only its stated scope and linked contracts.
     Executor: grok-build. Model: xai.grok-4.5. Role: implementer. Intensity: standard.
     Load skills in this order before any edit: design-ui.
-    Query the shared knowledge graph if downselected and reachable; otherwise use this ticket and linked files only.
+    Retrieval mode: direct-links. Use only this ticket and its revision-pinned linked files; no graph is downselected for this program.
     Do not create TUI-local notes, TODO.md, PLAN.md, or expand AGENTS.md/CLAUDE.md.
     Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
     Run the exact verification commands as the agent evidence actor.

@@ -12,7 +12,7 @@ The list of tickets is allowed to be non-deterministic over time. A ticket that 
 
 ---
 
-## 0. First-class rule — ticket is ground truth; graph is shared retrieval
+## 0. First-class rule — two-axis authority; graph is shared retrieval
 
 This is the interoperability rule. It applies to every TUI.
 
@@ -30,14 +30,14 @@ Suggested wording everywhere: *The PRD and approved decisions govern product beh
 
 | Layer | Job | Must not |
 |-------|-----|----------|
-| **Ticket + linked files + addenda** | Ground truth for the assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
+| **Ticket + linked files + addenda** | Frozen execution envelope: assignment, tests, write set, exact prompt, and close | Live in a TUI-only note |
 | **Ticket addenda** | Yellow-zone depth (physics, long schemas, eval sets) listed on the ticket, versioned in git, embedded on the tracker | A parallel plan or a dumping ground that should have been a split |
 | **Shared knowledge graph** | TUI-neutral index over code, PRD, tickets, contracts, **addenda** — **minimize context** for every TUI | Become a second backlog or a Claude-only / Codex-only memory |
 | **`AGENTS.md` / `CLAUDE.md`** | Short working agreement, kept in lockstep | Grow into a plan, TODO list, or TUI-specific diary |
 
 Forbidden during implementation: `TODO.md`, `TASKS.md`, `PLAN.md`, `NOTES.md`, recap dumps, expanding `AGENTS.md`/`CLAUDE.md`, or any other parallel task list a second TUI cannot see.
 
-Required: query the downselected shared graph for cited facts instead of pasting the full PRD. If the graph is downselected but unreachable from the assigned TUI, that is a **harness-prep failure**, not permission to start a private notebook. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
+Required: honor the ticket's `retrieval_mode`. In `shared-graph` mode, query the downselected graph for cited facts instead of pasting the full PRD; if that graph is unreachable from the assigned executor, that is a **preparation failure**, not permission to start a private notebook. In `direct-links` mode, use only the frozen ticket and its revision-pinned linked artifacts — a direct-links program never fails merely because no graph exists. If graph and ticket conflict, **stop** — ticket + linked files win; report the conflict.
 
 Complex slices (physics, safety, money, irreversible migration) name **multiple frontier verifiers** on the same ticket. All must accept. The ticket still holds the context; the extra models do not keep extra notes.
 
@@ -187,6 +187,32 @@ The ticket names the mix it needs. Most tickets need a TUI, a model, a prompt, t
 
 ---
 
+### 4.4 Capability vocabulary and resolution
+
+Tickets declare **what proof requires** with `execution.required_capabilities`; the owner proves **who provides it** in `FACTORY.md` `capability_resolution`. The vocabulary is small on purpose — it expresses proof and blast radius, not incidental implementation detail:
+
+```text
+repository.read   repository.write   shell.execute      preview.live
+browser.desktop   browser.mobile     production-build-smoke
+tracker.read      tracker.write      network.public     network.private
+secrets.read      ci.execute         graph.query
+```
+
+(`repository.read-write` is a deprecated alias for `repository.read` + `repository.write`; validators warn on it.)
+
+Catalog rows MAY advertise `provides: [<capability ids>]` as research. Advertisement is not permission and not proof. The owner-approved resolution in `FACTORY.md` maps each capability to a downselected resource id, the executor(s) that can use it, the harness-prep evidence that proved it, and any restriction:
+
+```yaml
+capability_resolution:
+  - capability: preview.live
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+```
+
+`validate_ticket_pack.py` fails an executable ticket when a required capability is unresolved, its provider is not downselected (or blocked), the assigned executor is not listed for it, or its preparation evidence is missing or failed.
+
 ## 5. Harness-prep tickets
 
 Harness prep is a **blocking wave** before product tickets. Use `HARNESS-PREP-TICKET-TEMPLATE.md`. These tickets produce evidence that the factory works, not product behavior.
@@ -234,17 +260,17 @@ Each development ticket is strategically prescribed from the downselect. Fields 
 |-------|---------|-------|
 | Issue tracker + id | yes | linear / jira / github-issues / markdown |
 | Intensity | yes | lite / standard / strict |
-| TUI / harness | yes (except parents) | Must be able to *prove* the outcome |
-| Model + class | yes | Pin `vendor.model` at assignment time |
+| Executor | yes (except parents) | Must be able to *prove* the outcome |
+| Model + capability tier | yes | Pin `vendor.model` at assignment time; tier is cost/quality, not independence |
 | Effort / latency / token budget | if the TUI has the knob | Codex/Claude effort; Grok Build often `n/a` |
 | Skills, in load order | if the surface has a skill | Stop if missing |
 | Hooks | only if that TUI has them | Do not assign a Claude Stop hook to Codex |
-| Memory | yes, default shared-graph | TUI-neutral knowledge graph. `none` only with a reason (air-gap, unreachable). **Not** a TUI-local notebook |
+| Retrieval mode | yes | `direct-links` or `shared-graph`. Shared graph must be owner-downselected and prep-proven. **Never** a TUI-local notebook |
 | Exact prompt | yes | Literal; do not paraphrase at runtime |
 | Tests + exact commands + evidence actor | yes for standard/strict | lite: at least one command |
 | Parallel vs sequential placement | yes | Write-set disjointness, not vibes |
 | Definition of done + close qualifications | yes | Implementer cannot self-close |
-| Verifier | standard/strict | Different class |
+| Verifier | standard/strict | Risk-based independence: fresh context (standard); separate identity, prefer different family/vendor (strict) |
 
 Some tickets will need something **beyond** this list (device farm, licensed dataset, human legal review). Add a named extra resource from the catalog. Do not invent an unofficial side channel.
 
@@ -294,7 +320,7 @@ Allowed:
 - Split or drop backlog tickets that are now redundant
 - Add discovery tickets when a new unknown blocks safe work
 - Propose intensity changes (`lite` ↔ `standard` ↔ `strict`) with a reason
-- Reassign harness/model/skills when the downselect or a failed calibration says the original mix cannot prove the outcome
+- Reassign executor/model/skills when the downselect or a failed calibration says the original mix cannot prove the outcome
 
 Forbidden without owner approval:
 
@@ -319,6 +345,17 @@ work/replan/<date>-<ticket-id>.md
 ```
 
 If the orchestrator notices a backlog ticket is still authored for a world that no longer exists and does nothing, that is a process defect.
+
+### 7.1 Drift by ticket state
+
+A digest or revision mismatch between the canonical Markdown, the tracker copy, or a pinned artifact is **drift**. The response depends on the ticket's lifecycle state — silent edits are never one of the options:
+
+| State at drift detection | Response |
+|--------------------------|----------|
+| `draft` / backlog | Revise the ticket, record the change in its history, re-synchronize |
+| `frozen` / in-progress | **Cancel-and-replace**: status `cancelled`, reason, `replaced_by` id; never edit the envelope underfoot |
+| `verifier-accepted` / `closed` | Immutable. Create a follow-up or regression ticket |
+| `cancelled` | Retain the cancellation reason and replacement id permanently |
 
 Use `examples/replan/TEMPLATE.md` for the record.
 
@@ -367,6 +404,10 @@ It fails the pack when:
 2. A ticket `catalog_ids` entry is missing from `FACTORY.md` `downselect.catalog_ids`, or is listed as blocked
 3. Two product tickets in the same **wave** have overlapping write-set globs
 4. `blocked_by` contains a cycle
+5. A `required_capabilities` entry is unresolved in `capability_resolution`, resolved to a resource outside the downselect, resolved only for a different executor, or backed by missing/failed preparation evidence
+6. A `retrieval_mode: shared-graph` ticket exists but the factory downselects no graph
+
+Per-ticket envelope depth is stage-aware in `validate_ticket.py` (`--stage draft|sync|execute|close`): draft is permissive and reports; sync requires freeze/closure blocks and concrete intensity/executor/retrieval values; execute requires `freeze.status: frozen` plus the revision pins and a literal exact prompt; close additionally requires a valid `closure.actor` and intensity-appropriate `closure.requires`. Invalid intensity values fail at every stage instead of silently defaulting to `standard`.
 
 Calibration pack: `examples/ticket-pack`. Replan record: `examples/replan/TEMPLATE.md`.
 
@@ -391,7 +432,7 @@ This still will not catch a vague outcome or a horizontal “build the API” sl
 - [ ] Parallel/sequential placement is explicit
 - [ ] Exact prompt is literal and scoped to one issue
 - [ ] Unused prescription fields are `n/a — reason`, not copied theater
-- [ ] Verifier is a different class
+- [ ] Verifier independence matches the intensity policy (fresh context / separate identity), not a weaker tier
 
 ### Each close
 

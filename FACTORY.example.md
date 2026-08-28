@@ -13,6 +13,18 @@ factory:
   owner: "<human>"
   last_updated: YYYY-MM-DD
 
+source:
+  product_brief:
+    path: "docs/product/<name>-brief.md"
+    revision: "<semver or date>"
+    content_hash: "<git blob / sha256 / immutable doc revision>"
+    status: draft | review | go | no-go
+    owner: "<PRODUCT human>"
+    go_no_go: go | no-go | deferred
+  # SOFTWARE must not proceed from a missing, mutable, non-`go`, or
+  # contradictory brief. Tickets trace to the PRD and decisions, never to
+  # the brief directly.
+
 orchestrator:
   tui: grok-build | claude-code | codex | cursor | pi | human
   model: "<vendor.model>"
@@ -55,6 +67,51 @@ downselect:
   blocked:
     - id: "<catalog id>"
       reason: "<owner reason>"
+
+# Owner-approved map: every capability a ticket may require -> the
+# downselected resource that provides it, the executor(s) that can use it,
+# and the harness-prep evidence that proved it. Vocabulary:
+# TICKET-DEVELOPMENT-PROCESS.md §4.4. The pack validator fails any
+# executable ticket whose required capability is unresolved here.
+capability_resolution:
+  - capability: repository.read
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+  - capability: repository.write
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: "write set on the ticket is binding"
+  - capability: preview.live
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+  - capability: browser.desktop
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-003
+    restriction: none
+  - capability: browser.mobile
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-003
+    restriction: none
+  - capability: production-build-smoke
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+
+# Program retrieval policy. direct-links programs never fail merely
+# because no graph exists. shared-graph requires a downselected graph
+# proven reachable during preparation (HARNESS-003).
+retrieval:
+  mode: direct-links | shared-graph
+  graph_resource: "RES-memory-repo-graph or n/a — direct-links"
+  proven_by: "HARNESS-003 or n/a"
 
 prep:
   tickets: [HARNESS-001, HARNESS-002, HARNESS-003, HARNESS-004, HARNESS-005, HARNESS-006]

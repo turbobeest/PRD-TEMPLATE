@@ -16,21 +16,21 @@ profile_ids:
   - human
 ```
 
-Use `n/a — <reason>` only when a field genuinely does not apply. Do not invent harness capabilities.
+Use `n/a — <reason>` only when a field genuinely does not apply. Do not invent executor capabilities.
 
 ---
 
 ## Shared assignment rules
 
 1. Every **implementation** and **hardening** ticket MUST name `executor`, `model`, `role`, `skills`, and `exact_prompt`. Parent tickets are planning containers: set `executor: none — delivered by child issues`.
-2. **Generator, verifier, and auditor SHOULD be different model classes.** When policy requires vendor diversity, they SHOULD be different vendors. The implementer may not mark its own work done.
-3. Load named **skills before the first edit**. A skill is a harness-local instruction pack (Claude/Codex `SKILL.md`, Grok Build `.grok/skills/<name>/SKILL.md`, Cursor rules). If the named skill does not exist in that harness, stop; do not silently substitute.
-4. The **exact prompt** is the literal text given to the harness. It must name the Linear issue, forbid PRD-wide scope expansion, name authorized external writes, and point at this ticket's SDD/TDD/DoD.
-5. Verification commands are executed by an **evidence actor**: `agent`, `ci`, or `human`. A check the assigned harness cannot run is `not run`, never `passed`.
+2. **Verifier independence is risk-based, not tier-based.** `standard` requires a fresh `execution_context_id`; `strict` requires a separate execution identity/context and prefers a different model family or vendor, plus an auditor, where policy and availability permit. `capability_tier` is cost/quality, never independence. The implementer may not mark its own work done.
+3. Load named **skills before the first edit**. A skill is an executor-local instruction pack (Claude/Codex `SKILL.md`, Grok Build `.grok/skills/<name>/SKILL.md`, Cursor rules). If the named skill does not exist in that executor, stop; do not silently substitute.
+4. The **exact prompt** is the literal text given to the executor. It must name the Linear issue, forbid PRD-wide scope expansion, name authorized external writes, and point at this ticket's SDD/TDD/DoD.
+5. Verification commands are executed by an **evidence actor**: `agent`, `ci`, or `human`. A check the assigned executor cannot run is `not run`, never `passed`.
 6. UI-visible outcomes require **render proof** (desktop and mobile screenshots plus a clean console), not HTTP 200 or unit tests alone.
-7. Pick the harness that can actually prove the outcome. Do not assign Grok Build a ticket whose proof lives only on the user's laptop, and do not assign a local TUI a ticket whose user can only see an in-browser preview.
-8. **Ticket is ground truth.** Do not write TUI-local TODO/PLAN/NOTES/recap files or expand `AGENTS.md`/`CLAUDE.md`. Any TUI must continue the same issue from the ticket + linked files.
-9. **Shared knowledge graph is shared retrieval.** Query it to minimize context. Do not treat Claude memory, Codex recap, or Cursor memories as the graph. If the downselected graph is unreachable, stop (harness-prep), do not invent a private store.
+7. Pick the executor that can actually prove the outcome. Do not assign Grok Build a ticket whose proof lives only on the user's laptop, and do not assign a local TUI a ticket whose user can only see an in-browser preview.
+8. **Two-axis authority.** The PRD and approved decisions govern product behavior; the frozen ticket governs the current execution assignment and may narrow, never override, those sources. Do not write TUI-local TODO/PLAN/NOTES/recap files or expand `AGENTS.md`/`CLAUDE.md`. Any executor must continue the same issue from the ticket + revision-pinned linked files.
+9. **Retrieval is explicit and optional.** `execution.retrieval_mode: direct-links` uses only the frozen ticket and its revision-pinned linked artifacts; `shared-graph` queries the owner-downselected graph for cited facts only. The graph is retrieval, never authority. Do not treat Claude memory, Codex recap, or Cursor memories as the graph. In shared-graph mode an unreachable graph is a preparation failure — stop; do not invent a private store. A direct-links program must never fail merely because no graph exists.
 
 ---
 
@@ -104,8 +104,8 @@ Establish the shared contract (routes, data types, tokens, layout shell) **befor
 ```yaml
 grok-build:
   implementer: xai.grok-4.5        # Grok Build coding agent
-  verifier: independent-class      # different model class than implementer
-  auditor: independent-vendor      # when policy requires
+  verifier: fresh-context          # independence per risk policy, not a weaker tier
+  auditor: independent-vendor      # strict only, when policy requires
 ```
 
 Grok Build may implement and self-check locally, but a ticket with `role: implementer` is not done until the named verifier accepts the evidence pack in §14.
@@ -183,7 +183,7 @@ Is this a parent/planning issue?
   yes -> executor: none
 ```
 
-If two harnesses could work, pick the one that can produce the **strongest evidence** for the acceptance scenarios. Record the choice and the rejected alternative in the ticket's execution notes.
+If two executors could work, pick the one that can produce the **strongest evidence** for the acceptance scenarios. Record the choice and the rejected alternative in the ticket's execution notes.
 
 ---
 
@@ -193,17 +193,17 @@ Copy this into `execution.exact_prompt` and replace the brackets. Delete unused 
 
 ```text
 Implement approved Linear issue <TEAM-123> using only its stated scope and linked contracts.
-Harness: <grok-build|claude-code|codex|cursor|human>. Model: <vendor.model>. Role: implementer.
+Executor: <grok-build|claude-code|codex|cursor|pi|human>. Model: <vendor.model>. Role: implementer.
 Load skills in this order before any edit: <skill-1>, <skill-2>.
-Query the shared knowledge graph for cited facts. Do not paste the full PRD.
+Retrieval mode: <direct-links|shared-graph>. direct-links: use only this frozen ticket and its revision-pinned linked artifacts. shared-graph: query the owner-downselected graph for cited facts only; unreachable graph = stop (preparation failure). Do not paste the full PRD in either mode.
 Load ticket addenda only when listed (`required` first; `on-demand` when cited).
-Do not create TUI-local TODO/PLAN/NOTES files or expand AGENTS.md/CLAUDE.md. The ticket is ground truth.
+Do not create TUI-local TODO/PLAN/NOTES files or expand AGENTS.md/CLAUDE.md. The PRD and approved decisions govern behavior; this frozen ticket governs the execution assignment; retrieval is never authority.
 Follow the ticket SDD contract and TDD RED → GREEN → REFACTOR sequence.
 Run the exact verification commands as the agent evidence actor.
 For UI-visible behavior, capture desktop and mobile render proof and inspect both screenshots.
 Do not expand scope from the PRD. Do not edit protected paths. Do not weaken acceptance criteria.
 Authorized external writes: <none|github-pr|linear-comment>.
-Stop and report if a blocking decision, missing skill, unreachable shared graph, conflicting source, or failed invariant appears.
+Stop and report if a blocking decision, missing skill, unreachable shared graph (shared-graph mode only), unresolved required capability, conflicting source, or failed invariant appears.
 Return the required completion report and §14 results-proven analysis. Do not close the issue yourself.
 ```
 
@@ -211,7 +211,7 @@ Verifier prompt skeleton:
 
 ```text
 Verify approved Linear issue <TEAM-123> as an independent <verifier>.
-Use only the ticket, linked contracts, diff, evidence pack, and shared-graph facts the ticket cites.
+Use only the ticket, linked contracts, diff, evidence pack, and (in shared-graph mode) the graph facts the ticket cites.
 Confirm RED was for the intended reason, GREEN/regression/NFR passed, render proof matches the scenarios, and the diff stays inside the write set.
 Do not implement. Do not write TUI-local notes. Accept or reject with the exact failing gate.
 ```

@@ -11,6 +11,15 @@ factory:
   owner: turbobeest
   last_updated: 2026-08-26
 
+source:
+  product_brief:
+    path: docs/product/notes-brief.md
+    revision: "0.1"
+    content_hash: example-immutable-rev
+    status: go
+    owner: turbobeest
+    go_no_go: go
+
 orchestrator:
   tui: grok-build
   model: xai.grok-4.5
@@ -51,6 +60,43 @@ downselect:
   trackers: ["markdown"]
   third_party: ["RES-qa-browser-smoke"]
   blocked: []
+
+capability_resolution:
+  - capability: repository.read
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+  - capability: repository.write
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: "write set on the ticket is binding"
+  - capability: preview.live
+    resource: RES-compute-grok-sandbox
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+  - capability: browser.desktop
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-003
+    restriction: none
+  - capability: browser.mobile
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-003
+    restriction: none
+  - capability: production-build-smoke
+    resource: RES-qa-browser-smoke
+    executor: [grok-build]
+    proof: HARNESS-004
+    restriction: none
+
+retrieval:
+  mode: direct-links
+  graph_resource: n/a — RES-memory-none downselected (sandbox cannot reach an owner graph)
+  proven_by: n/a
 
 prep:
   tickets: [HARNESS-001, HARNESS-002, HARNESS-003, HARNESS-004, HARNESS-005, HARNESS-006]

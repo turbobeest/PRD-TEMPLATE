@@ -42,7 +42,8 @@ execution:
   model_family: grok-4.5
   execution_context_id: fresh
   role: implementer
-  required_capabilities: ["repository.read-write", "preview.live"]
+  retrieval_mode: direct-links
+  required_capabilities: ["repository.read", "repository.write", "preview.live"]
   exact_prompt: |
     Implement TKT-LITE-01 using only this ticket. Intensity: lite. Executor: grok-build.
     Change empty-state copy only. Do not add features. Do not close the issue.

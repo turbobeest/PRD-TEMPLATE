@@ -16,6 +16,7 @@ tracker:
   estimate: "<time box>"
   wave: "0"
   prep_status: not-started | in-progress | accepted | failed
+  capabilities_proven: ["<capability ids this ticket's evidence backs in FACTORY.md capability_resolution, or []>"]
 
 source:
   factory: FACTORY.md

@@ -127,5 +127,113 @@ class ValidateTicketTests(unittest.TestCase):
         self.assertTrue(all(item["valid"] for item in payload))
 
 
+class StageAndMigrationTests(unittest.TestCase):
+    def _validate_text(self, text: str, stage: str = "draft"):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ticket.md"
+            path.write_text(text, encoding="utf-8")
+            return validator.validate(path, stage=stage)
+
+    def test_invalid_intensity_fails_instead_of_defaulting(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace(
+            "intensity: standard", "intensity: extreme", 1
+        )
+        result = self._validate_text(text)
+        self.assertFalse(result.valid)
+        self.assertIn("invalid-intensity", {issue.code for issue in result.errors})
+
+    def test_placeholder_intensity_fails_at_sync(self):
+        result = validator.validate(TICKET_TEMPLATE, stage="sync")
+        codes = {issue.code for issue in result.errors}
+        self.assertFalse(result.valid)
+        self.assertIn("unresolved-intensity", codes)
+        self.assertIn("unresolved-executor", codes)
+
+    def test_template_still_passes_at_draft(self):
+        result = validator.validate(TICKET_TEMPLATE, stage="draft")
+        self.assertTrue(result.valid, result.errors)
+
+    def test_sync_requires_freeze_and_closure_blocks(self):
+        text = EXAMPLE.read_text(encoding="utf-8")
+        text = text.replace("freeze:", "freeze_removed:", 1).replace("closure:", "closure_removed:", 1)
+        result = self._validate_text(text, stage="sync")
+        codes = {issue.code for issue in result.errors}
+        self.assertFalse(result.valid)
+        self.assertIn("missing-freeze-block", codes)
+        self.assertIn("missing-closure-block", codes)
+
+    def test_execute_requires_frozen_status_and_pins(self):
+        result = self._validate_text(EXAMPLE.read_text(encoding="utf-8"), stage="execute")
+        self.assertFalse(result.valid)
+        self.assertIn("not-frozen", {issue.code for issue in result.errors})
+
+    def test_execute_passes_when_frozen_with_pins(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace("status: draft", "status: frozen", 1)
+        result = self._validate_text(text, stage="execute")
+        self.assertTrue(result.valid, result.errors)
+
+    def test_execute_fails_on_placeholder_pin(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace("status: draft", "status: frozen", 1)
+        text = text.replace('exact_prompt_digest: "example-sha256"', 'exact_prompt_digest: "<sha256>"', 1)
+        result = self._validate_text(text, stage="execute")
+        self.assertFalse(result.valid)
+        self.assertIn("missing-freeze-pin", {issue.code for issue in result.errors})
+
+    def test_close_requires_valid_actor(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace("status: draft", "status: frozen", 1)
+        text = text.replace("actor: owner", "actor: implementer", 1)
+        result = self._validate_text(text, stage="close")
+        self.assertFalse(result.valid)
+        self.assertIn("invalid-closure-actor", {issue.code for issue in result.errors})
+
+    def test_close_requires_intensity_appropriate_requires(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace("status: draft", "status: frozen", 1)
+        text = text.replace(
+            "requires: [verifier-accepted, evidence-complete, replan-recorded]",
+            "requires: [evidence-complete]",
+            1,
+        )
+        result = self._validate_text(text, stage="close")
+        self.assertFalse(result.valid)
+        self.assertIn("incomplete-closure-requires", {issue.code for issue in result.errors})
+
+    def test_close_passes_for_complete_envelope(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace("status: draft", "status: frozen", 1)
+        result = self._validate_text(text, stage="close")
+        self.assertTrue(result.valid, result.errors)
+
+    def test_deprecated_harness_alias_warns(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace(
+            "  executor: grok-build", "  harness: grok-build", 1
+        )
+        result = self._validate_text(text)
+        self.assertTrue(result.valid, result.errors)
+        self.assertIn("deprecated-alias", {issue.code for issue in result.warnings})
+
+    def test_shared_graph_with_memory_none_fails(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace(
+            "retrieval_mode: direct-links", "retrieval_mode: shared-graph", 1
+        )
+        result = self._validate_text(text)
+        self.assertFalse(result.valid)
+        self.assertIn("retrieval-mode-contradiction", {issue.code for issue in result.errors})
+
+    def test_invalid_retrieval_mode_fails(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace(
+            "retrieval_mode: direct-links", "retrieval_mode: private-notebook", 1
+        )
+        result = self._validate_text(text)
+        self.assertFalse(result.valid)
+        self.assertIn("invalid-retrieval-mode", {issue.code for issue in result.errors})
+
+    def test_deprecated_capability_alias_warns(self):
+        text = EXAMPLE.read_text(encoding="utf-8").replace(
+            "    - repository.read\n    - repository.write", "    - repository.read-write", 1
+        )
+        result = self._validate_text(text)
+        self.assertTrue(result.valid, result.errors)
+        self.assertIn("deprecated-capability-alias", {issue.code for issue in result.warnings})
+
+
 if __name__ == "__main__":
     unittest.main()

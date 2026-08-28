@@ -102,5 +102,48 @@ class ValidatePrdTests(unittest.TestCase):
                 self.assertIn(heading, text)
 
 
+class ProductBriefTests(unittest.TestCase):
+    def _validate_text(self, text: str, strict: bool = False):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "prd.md"
+            path.write_text(text, encoding="utf-8")
+            return validator.validate(path, strict=strict)
+
+    def test_template_pins_product_brief(self):
+        result = validator.validate(TEMPLATE)
+        self.assertTrue(result.valid, result.errors)
+        self.assertNotIn("missing-product-brief", {issue.code for issue in result.warnings})
+
+    def test_missing_product_brief_warns_in_default_mode(self):
+        text = TEMPLATE.read_text(encoding="utf-8").replace("  product_brief:", "  product_brief_removed:", 1)
+        result = self._validate_text(text)
+        self.assertTrue(result.valid, result.errors)
+        self.assertIn("missing-product-brief", {issue.code for issue in result.warnings})
+
+    def test_strict_mode_refuses_non_go_brief(self):
+        text = TEMPLATE.read_text(encoding="utf-8").replace(
+            "    go_no_go: go | no-go | deferred", "    go_no_go: no-go", 1
+        )
+        result = self._validate_text(text, strict=True)
+        self.assertFalse(result.valid)
+        self.assertIn("product-brief-not-go", {issue.code for issue in result.errors})
+
+    def test_strict_mode_refuses_mutable_brief_revision(self):
+        result = self._validate_text(TEMPLATE.read_text(encoding="utf-8"), strict=True)
+        self.assertFalse(result.valid)
+        codes = {issue.code for issue in result.errors}
+        self.assertIn("mutable-product-brief", codes)  # placeholder revision/hash in the template
+        self.assertIn("product-brief-not-go", codes)   # placeholder decision is not `go`
+
+    def test_strict_mode_flags_contradictory_status(self):
+        text = TEMPLATE.read_text(encoding="utf-8")
+        text = text.replace('    revision: "<semver or date>"', '    revision: "1.0"', 1)
+        text = text.replace('    content_hash: "<git blob / sha256 / immutable doc revision>"', '    content_hash: "abc123"', 1)
+        text = text.replace("    status: draft | review | go | no-go", "    status: draft", 1)
+        text = text.replace("    go_no_go: go | no-go | deferred", "    go_no_go: go", 1)
+        result = self._validate_text(text, strict=True)
+        self.assertIn("contradictory-product-brief", {issue.code for issue in result.errors})
+
+
 if __name__ == "__main__":
     unittest.main()
