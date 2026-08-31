@@ -1,6 +1,6 @@
 # Factory record (example)
 
-Copy to `FACTORY.md` in the product repository. This file is the program-level execution record. It is not a PRD. It names the **orchestrator** (the driving TUI), the **issue tracker**, and the **owner-authorized downselect** from `RESOURCE-CATALOG.md`.
+Copy to `FACTORY.md` in the product repository. This file is the program-level join record. It is not a PRD. It names the **development architect** (who authors the pack), the **runtime orchestrator** (who dispatches frozen tickets), the **issue tracker**, and the **owner-authorized downselect** from `RESOURCE-CATALOG.md`.
 
 Replace every placeholder. Owner-approve the downselect before harness-prep tickets close.
 
@@ -25,12 +25,43 @@ source:
   # contradictory brief. Tickets trace to the PRD and decisions, never to
   # the brief directly.
 
+# Who writes the pack. Same TUI may later dispatch, but not in one context.
+architect:
+  tui: grok-build | claude-code | codex | cursor | pi | human
+  model: "<vendor.model>"
+  chosen_by: "<owner>"
+  chosen_on: YYYY-MM-DD
+  skills: [RES-skill-prd-author, RES-skill-ticket-architect, RES-skill-envelope-compiler]
+  panel_policy:
+    lite: [lead]
+    standard: [lead, critic]
+    strict: [lead, critic, tester, auditor]
+  panel:
+    lead:
+      model: RES-model-grok-47
+      aspect: envelope
+    critic:
+      model: RES-model-fable-max
+      aspect: prompt-and-scope
+    tester:
+      model: RES-model-gpt56-sol
+      aspect: tdd-and-proof
+    auditor:
+      model: RES-model-claude-opus
+      aspect: security-cost-close
+  quorum:
+    lite: lead-only
+    standard: lead+critic
+    strict: all-must-sign
+  adjudication_path: work/ticket-pack/adjudication/
+
+# Who dispatches ONE frozen ticket at a time. Does not author envelopes.
 orchestrator:
   tui: grok-build | claude-code | codex | cursor | pi | human
   model: "<vendor.model>"
   chosen_by: "<owner>"
   chosen_on: YYYY-MM-DD
-  rationale: "<why this TUI is the driving force for this program>"
+  rationale: "<why this TUI can see the wave map and dispatch work>"
   rejected:
     - tui: "<id>"
       reason: "<why not>"
@@ -38,7 +69,8 @@ orchestrator:
   tracker_project: "<id, key, or work/ticket-pack/>"
   authorized_external_writes: ["none"]
   replanning:
-    cadence: after-each-merge
+    cadence: after-each-accepted-close
+    actor: orchestrator-fresh-context
     may_rewrite: ["backlog"]
     must_not_rewrite: ["in-progress"]
     reopen_done: only-via-new-ticket
@@ -50,6 +82,13 @@ downselect:
   catalog_ids:
     - RES-tui-grok-build
     - RES-model-grok-45
+    - RES-model-grok-47
+    - RES-model-fable-max
+    - RES-model-gpt56-sol
+    - RES-model-claude-opus
+    - RES-skill-prd-author
+    - RES-skill-ticket-architect
+    - RES-skill-envelope-compiler
     - RES-skill-design-ui
     - RES-compute-grok-sandbox
     - RES-tracker-github
@@ -57,7 +96,7 @@ downselect:
     - RES-memory-none
   tuis: ["grok-build"]
   models: ["xai.grok-4.5"]
-  skills: ["design-ui"]
+  skills: ["prd-author", "ticket-architect", "envelope-compiler", "design-ui"]
   hooks: []
   memory: none
   compute: ["grok-sandbox"]
@@ -112,6 +151,7 @@ retrieval:
   mode: direct-links | shared-graph
   graph_resource: "RES-memory-repo-graph or n/a — direct-links"
   proven_by: "HARNESS-003 or n/a"
+  used_by: [software, architect, delivery]
 
 prep:
   tickets: [HARNESS-001, HARNESS-002, HARNESS-003, HARNESS-004, HARNESS-005, HARNESS-006]
@@ -122,6 +162,8 @@ prep:
 
 ## Notes for this example
 
-This example downselect is what a **Grok Build–orchestrated, preview-only** program looks like: one TUI, one model class, GitHub as the write channel, no Linear API, no hooks, no paid third parties. `RES-memory-none` is recorded because this sandbox may not reach an owner graph — that is an exception, not the default. A local Claude/Codex/Cursor factory SHOULD downselect `RES-memory-repo-graph` so every TUI queries the same TUI-neutral index instead of keeping private notes.
+This example is a **preview-first delivery** program: Grok Build dispatches frozen tickets. Architect and panel models are downselected so `strict` envelopes can be adjudicated before freeze; they do not all implement. `RES-memory-none` is recorded because this sandbox may not reach an owner graph — that is an exception, not the default. A local Claude/Codex/Cursor factory SHOULD downselect `RES-memory-repo-graph` so PRD authoring, ticket authoring, and delivery query the same TUI-neutral index.
+
+Panel seats that are not downselected MUST be removed from `architect.panel` and from `panel_policy`. Do not leave a strict quorum pointing at a blocked model.
 
 Change the downselect when the owner changes permission. Do not let an implementer "just use" a catalog entry that is not listed here. Do not let a TUI substitute private memory for the shared graph.
